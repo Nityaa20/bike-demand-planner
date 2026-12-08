@@ -160,6 +160,42 @@ div[data-testid="stExpander"] summary p { font-size:1.02rem; font-weight:700; }
 @media (max-width:1100px) { .grid4 { grid-template-columns:repeat(2,minmax(0,1fr)); } .grid3 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px)  { .grid4,.grid3,.grid2,.ranks { grid-template-columns:minmax(0,1fr); } .block-container { padding:4.2rem 1rem 3rem !important; }
                             button[role="tab"] { padding:12px 16px !important; } }
+
+/* ================= theme-proof: readable even if the host app runs in dark mode / ignores config.toml ================= */
+[data-testid="stMain"], [data-testid="stMainBlockContainer"], .main { background:#ffffff !important; }
+[data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] { display:none !important; }
+[data-testid="stMarkdownContainer"] :is(p, li, h1, h2, h3, h4, h5) { color:__INK__ !important; }
+[data-testid="stCaptionContainer"] p { color:__MUTED__ !important; }
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label, [data-testid="stCheckbox"] label p,
+[data-testid="stMetricLabel"] p, [data-testid="stMetricValue"] { color:__INK__ !important; opacity:1 !important; }
+
+/* tabs */
+button[role="tab"] p { color:#475569 !important; opacity:1 !important; }
+button[role="tab"][aria-selected="true"] p { color:__TEAL__ !important; }
+button[role="tab"]:focus, button[role="tab"]:focus-visible { outline:none !important; box-shadow:none !important; }
+[data-baseweb="tab-highlight"] { background-color:__TEAL__ !important; height:3px !important; }
+[data-baseweb="tab-border"] { background-color:__LINE__ !important; }
+
+/* radio (forecasting model) */
+div[role="radiogroup"] label, div[role="radiogroup"] label p, div[role="radiogroup"] label span { color:__INK__ !important; opacity:1 !important; }
+
+/* text inputs, date picker, dropdowns */
+[data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="base-input"], [data-baseweb="select"] > div {
+  background:#ffffff !important; border-color:#cbd5e1 !important; border-radius:10px !important; }
+[data-baseweb="input"] input, [data-baseweb="base-input"] input, [data-baseweb="select"] input {
+  color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; background:#ffffff !important; }
+[data-baseweb="select"] *, [data-baseweb="input"] * { color:__INK__ !important; }
+[data-baseweb="select"] svg, [data-baseweb="input"] svg { fill:#475569 !important; color:#475569 !important; }
+/* opened menus and the calendar pop-up are drawn outside the page: force them light as well */
+[data-baseweb="popover"] > div, [data-baseweb="popover"] ul, [data-baseweb="menu"], [data-baseweb="calendar"] { background:#ffffff !important; }
+[data-baseweb="popover"] li, [data-baseweb="popover"] li *, [data-baseweb="menu"] *, [data-baseweb="calendar"] * { color:__INK__ !important; }
+[data-baseweb="popover"] li:hover { background:#eef2ff !important; }
+
+/* sliders, expanders, alerts */
+[data-testid="stSliderThumbValue"], [data-testid="stTickBarMin"], [data-testid="stTickBarMax"] { color:__INK__ !important; }
+div[data-testid="stExpander"] details, div[data-testid="stExpander"] summary { background:#ffffff !important; color:__INK__ !important; }
+div[data-testid="stExpander"] summary svg { fill:__INK__ !important; }
+[data-testid="stAlert"] p, [data-testid="stAlert"] li, [data-testid="stAlert"] strong { color:__INK__ !important; }
 </style>
 """
 for _k, _v in {"__INK__": INK, "__MUTED__": MUTED, "__LINE__": LINE, "__TEAL__": TEAL}.items():
