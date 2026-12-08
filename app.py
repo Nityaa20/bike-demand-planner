@@ -215,12 +215,19 @@ div[role="radiogroup"] label, div[role="radiogroup"] label p, div[role="radiogro
 [data-baseweb="select"] svg, [data-baseweb="input"] svg { fill:#475569 !important; color:#475569 !important; }
 
 /* open dropdown lists (rendered in a popover outside the select box) */
-[data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="popover"] *,
-[data-baseweb="menu"], [data-baseweb="menu"] *, ul[role="listbox"], ul[role="listbox"] *, li[role="option"] {
-  background-color:#ffffff !important; color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; }
-[data-baseweb="popover"] { border:1px solid #cbd5e1 !important; border-radius:10px !important; box-shadow:0 8px 24px rgba(15,23,42,.12) !important; }
-li[role="option"]:hover, li[role="option"][aria-selected="true"], li[role="option"][aria-selected="true"] * {
-  background-color:#eef2ff !important; }
+html body div[data-baseweb="popover"], html body div[data-baseweb="popover"] *,
+html body div[data-baseweb="menu"], html body div[data-baseweb="menu"] *,
+html body ul[role="listbox"], html body ul[role="listbox"] *, html body li[role="option"], html body li[role="option"] *,
+html body [data-testid="stSelectboxVirtualDropdown"], html body [data-testid="stSelectboxVirtualDropdown"] *,
+html body [data-testid="stSelectbox"] [data-baseweb="select"], html body [data-testid="stSelectbox"] [data-baseweb="select"] * {
+  background:#ffffff !important; background-color:#ffffff !important; background-image:none !important;
+  color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; opacity:1 !important; }
+html body div[data-baseweb="popover"] { border:1px solid #cbd5e1 !important; border-radius:10px !important; box-shadow:0 8px 24px rgba(15,23,42,.12) !important; }
+html body [data-testid="stSelectbox"] [data-baseweb="select"] > div { border:1px solid #cbd5e1 !important; border-radius:10px !important; }
+html body [data-testid="stSelectbox"] svg { fill:#475569 !important; color:#475569 !important; }
+html body li[role="option"]:hover, html body li[role="option"]:hover *,
+html body li[role="option"][aria-selected="true"], html body li[role="option"][aria-selected="true"] * {
+  background:#eef2ff !important; background-color:#eef2ff !important; }
 
 /* sliders, expanders, alerts */
 [data-testid="stSliderThumbValue"], [data-testid="stTickBarMin"], [data-testid="stTickBarMax"] { color:__INK__ !important; }
