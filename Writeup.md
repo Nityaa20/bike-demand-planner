@@ -1,82 +1,42 @@
 
-# Technical Write-up: Explainable Forecasts for the Bike-Share Demand Planner
+# Write-up: Explainable Forecasts for the Bike-Share Demand Planner
 
 ## 1. Project Overview
 
-The Bike-Share Demand Planner is an hourly demand forecasting and decision-support application designed to help bike-share operators plan bike availability in advance.
+The Bike-Share Demand Planner is an explainable hourly demand forecasting and decision-support application designed to help bike-share operators anticipate rental demand and plan bike availability for the following day.
 
-The objective is not only to predict how many rentals will occur during each hour of the following day, but also to explain why the predicted demand is higher or lower than usual. This is important because operational staff need understandable reasons before making decisions such as reallocating bikes or preparing for peak-demand periods.
+The application goes beyond predicting the expected number of rentals. It also explains why demand is expected to increase or decrease, identifies the three busiest hours, compares different forecasting models, and provides reliability indicators to communicate prediction uncertainty.
 
-The application combines three main components:
+The main objective is to make machine learning forecasts understandable and useful for operational decisions, even for users without a technical background. By combining demand prediction, model-based explanations, and planning recommendations, the application helps operators make more informed decisions about bike availability and demand peaks.
 
-1. **Demand forecasting:** Predicts hourly rental demand for the selected day.
-2. **Explainability:** Identifies the factors contributing to the predicted demand and explains their estimated impact in plain language.
-3. **Operational planning:** Highlights the three busiest hours, provides demand summaries, and suggests actions based on the forecast.
+## 2. Explanation Method
 
-## 2. Forecasting and Explanation Methodology
+The forecast is issued at **00:00 on the forecast day**. The explanation answers one question for the operator: *Why is this day expected to have higher or lower demand than a typical comparable day?*
 
-### 2.1 Forecasting at a Realistic Prediction Time
+### 2.1 Reference (Typical) Day
 
-The system assumes that the forecast is generated at **00:00 on the day being predicted**. This establishes a clear boundary between information available when making the forecast and information that becomes available later.
+For the selected weekday, I build a typical day using the median input values of the previous four occurrences of the same weekday. For example, when forecasting a Wednesday, the reference is constructed using the previous four Wednesdays.
 
-The forecasting process uses:
+This provides a baseline for comparing the selected day's conditions with typical conditions and understanding the factors contributing to the predicted demand difference.
 
-- Historical rental counts available before the forecast day.
-- Calendar information, including weekdays, weekends, and public holidays.
-- Day-ahead weather forecast inputs.
+### 2.2 Six Operator-Level Factors
 
-Rental counts and observed weather from the forecast day are not used as prediction inputs.
+The model inputs are grouped into six factors that a non-technical operator can understand:
 
-The dataset provides observed weather rather than archived weather forecasts. To represent the information that would be available operationally, the project creates a simulated day-ahead weather feed by adding per-day bias and hourly noise to observed weather. The forecasting model is trained using this same simulated feed.
+- **Holiday / type of day:** Working days, weekends, and public holidays.
+- **Temperature:** Temperature conditions compared with the typical day.
+- **Rain, snow, or cloud:** Weather conditions that may influence rental activity.
+- **Humidity and wind:** Atmospheric conditions.
+- **Recent demand:** How busy the previous few days were.
+- **Same weekday in recent weeks:** Historical rental patterns for the corresponding weekday.
 
-### 2.2 Establishing a Typical-Day Reference
+Grouping related model inputs makes the explanations easier to understand without exposing technical feature names.
 
-A prediction becomes more understandable when it is compared with a meaningful reference.
+### 2.3 Exact Shapley Values
 
-For each selected date, the application constructs a typical-day reference using the previous four occurrences of the same weekday. The median input values of these four days are used to represent typical conditions.
+The explanation system uses **exact Shapley values** to calculate the contribution of each factor to the difference between the selected-day forecast and the typical-day forecast.
 
-For example, when forecasting a Wednesday, the application uses the previous four Wednesdays to establish the reference.
-
-The selected model is evaluated twice conceptually:
-
-- **Actual forecast scenario:** Uses the selected day's available input values.
-- **Typical-day scenario:** Uses the reference inputs representing a normal day of that weekday.
-
-The difference between these two predictions represents the demand variation that the explanation layer needs to describe.
-
-This comparison helps answer:
-
-*What makes the selected day different from a typical day, and how does each difference contribute to the predicted demand?*
-
-### 2.3 Grouping Model Inputs into Understandable Factors
-
-The model uses several input features, but displaying every technical feature separately would make the explanation difficult for an operator to understand.
-
-Therefore, the inputs are organised into six operator-level factors:
-
-| Factor | What it represents |
-|---|---|
-| Holiday / type of day | Working day, weekend, or public holiday conditions |
-| Temperature | Temperature conditions compared with the typical day |
-| Rain, snow, or cloud | Weather conditions that may influence rental activity |
-| Humidity and wind | Atmospheric conditions |
-| Recent demand | Rental activity over the previous few days |
-| Same weekday in recent weeks | Historical demand patterns for the corresponding weekday |
-
-This grouping connects the model's inputs to concepts that operators can understand. It also allows related input features to be explained together rather than exposing internal feature names.
-
-### 2.4 Calculating Factor Contributions Using Exact Shapley Values
-
-The central part of the explanation system is the use of **exact Shapley values**.
-
-Simply displaying feature importance would not answer the question of how much each factor contributed to the forecast for a particular day. Instead, the system calculates the contribution of each factor to the difference between the selected-day forecast and the typical-day forecast.
-
-There are six grouped factors. Each factor can take one of two states:
-
-- Its value for the selected forecast day.
-- Its value for the typical reference day.
-
-This produces:
+There are six factors, and each factor can take either its selected-day value or its typical-day value. This produces:
 
 \[
 2^6 = 64
@@ -84,218 +44,166 @@ This produces:
 
 possible combinations.
 
-The application evaluates the selected forecasting model on all 64 combinations. This allows it to examine each factor individually and in combination with the other factors.
+The application re-runs the **selected forecasting model itself** on all 64 combinations. It then calculates how much each factor contributes by examining the change in prediction when that factor is introduced across all possible combinations of the other factors.
 
-The Shapley calculation considers the change in prediction when a factor is introduced across all possible combinations of the remaining factors. It averages these marginal changes to calculate that factor's contribution.
-
-In simple terms, it answers:
+In simple terms, this answers:
 
 *When this factor changes from its typical value to its selected-day value, how much does it contribute to the predicted demand difference, considering the other factors as well?*
 
-The final contributions satisfy the additivity property:
+The Shapley contributions add up to the difference between the selected-day forecast and the typical-day forecast. The measured numerical additivity error is approximately \(1 \times 10^{-13}\) rentals, which is negligible floating-point error.
 
-\[
-\sum_{i=1}^{6}\phi_i =
-f(\text{selected day})-f(\text{typical day})
-\]
+### 2.4 Plain-Language Explanations
 
-Here, \(\phi_i\) represents the Shapley contribution of a factor, and \(f\) represents the selected forecasting model.
-
-The measured numerical additivity error is approximately \(1 \times 10^{-13}\) rentals. This confirms that the calculated contributions add up to the forecast difference, subject to negligible floating-point precision error.
-
-### 2.5 Converting Contributions into Plain-Language Explanations
-
-The calculated numerical contributions are converted into sentences that describe:
-
-- Which factor is different from typical conditions.
-- How the selected day's value compares with the reference.
-- Whether the factor increases or decreases predicted demand.
-- The approximate number of rentals associated with that contribution.
+Each calculated contribution is converted into a sentence describing the factor, its difference from typical conditions, and its estimated impact on rental demand.
 
 For example:
 
-> The forecast temperature is 11°C, which is 3°C colder than recent Wednesdays. This contributes to a reduction of approximately 400 rentals compared with the typical-day forecast.
+> Forecast temperature is 11°C, which is 3°C colder than recent Wednesdays. This contributes to a reduction of approximately 400 rentals.
 
-The explanation is generated from the calculated contribution rather than from a manually written rule.
+The same method is used to explain each of the **top three predicted peak hours**, using the corresponding hourly forecast. This helps operators understand not only when demand is expected to peak, but also which factors contribute to the predicted demand.
 
-The same approach is used for the **top three predicted peak hours**. Each peak-hour explanation is calculated using the selected model's forecast for that hour, allowing operators to understand the factors associated with the expected peak.
+### 2.5 Explanations That Follow Model Selection
 
-### 2.6 Keeping Explanations Consistent with Model Selection
+The explanation is generated using the model currently selected in the application. Therefore, changing the model also changes the explanation.
 
-The application supports comparing different forecasting approaches, including the same-hour-last-week baseline, Prophet, and the selected LightGBM model.
+For example, on 12 December, the Gradient Boosting explanation identifies temperature and recent demand as contributing factors, while the same-hour-last-week baseline identifies only the previous same-weekday demand pattern.
 
-An important design requirement is that the explanation must correspond to the model currently selected by the operator.
+Factors that a model does not use are reported as ignored rather than being presented as reasons for its prediction. This ensures that the explanations remain consistent with the selected model.
 
-Therefore, the explanation process re-runs the selected model for the required input combinations instead of using a fixed explanation generated by another model.
+### 2.6 Reliability and Prediction Uncertainty
 
-For example, on 12 December:
+The application provides a reliability indicator with three levels: **High, Medium, and Low**.
 
-- The LightGBM explanation identifies temperature and recent demand as contributing factors.
-- The baseline explanation identifies the recent same-weekday demand pattern.
-- Weather and holiday factors are reported as ignored by the baseline because those inputs are not used by it.
-
-This prevents the application from presenting a factor as a reason when the selected model does not actually use that information.
-
-### 2.7 Reliability Indicators and Prediction Ranges
-
-A forecast can be inaccurate even when the model performs well on average. Therefore, the application includes a reliability indicator to communicate potentially unusual conditions.
-
-The system assigns a High, Medium, or Low reliability level based on conditions such as:
+The reliability level considers conditions such as:
 
 - Public holidays and the Christmas–New Year period.
 - Extreme or heavy weather.
 - Unusual rental demand on the previous day.
 - Unusual demand on the same weekday in the previous week.
 
-The application also displays prediction ranges calibrated using errors from before the test period, with calibration performed according to reliability level.
+The reasons for the reliability level are displayed in plain language. Prediction ranges are also calibrated separately for each reliability level using errors from before the test period.
 
-The purpose is to communicate uncertainty alongside the predicted rental count, rather than presenting every prediction as equally dependable.
+This helps operators understand the uncertainty associated with a prediction instead of treating every forecast as equally dependable.
 
-## 3. Validation and Evaluation
+### 2.7 Data Leakage Prevention
 
-The forecasting system was evaluated on the final 28 days of the UCI Bike Sharing Dataset, covering 672 hourly predictions.
+The forecast is generated at 00:00 using only information intended to be available at that time:
 
-### 3.1 Forecast Accuracy Comparison
+- Historical rental counts.
+- Calendar and public-holiday information.
+- Day-ahead weather forecast inputs.
 
-The selected LightGBM model was evaluated against the same-hour-last-week baseline.
+The dataset contains observed weather rather than archived day-ahead weather forecasts. Therefore, the project uses a simulated day-ahead weather feed created by adding per-day bias and hourly noise to observed weather. The model is trained using the same simulated feed.
 
-| Model | MAE | RMSE |
-|---|---:|---:|
-| Same-hour-last-week baseline | 62.70 | 110.02 |
-| Prophet | 61.03 | 90.11 |
-| Selected LightGBM | **38.05** | **60.73** |
+Future rental counts and observed weather from the forecast day are not intended to be used as prediction inputs. The leakage test replaces these future values with random values and checks whether the forecasts and explanations remain unchanged.
 
-The selected model achieved:
+Internal feature names such as `lag_168` are also excluded from operator-facing explanations and are automatically checked.
 
-- **39.3% improvement in MAE** compared with the baseline.
-- **44.8% improvement in RMSE** compared with the baseline.
+## 3. Validation
 
-MAE measures the average absolute difference between predicted and actual rental counts. RMSE gives greater weight to larger prediction errors.
+The forecasting system was evaluated on the final 28 days of the UCI Bike Sharing Dataset, covering 672 hourly forecasts.
 
-These results show that the selected model performed better than the baseline and Prophet during the evaluated period.
+### 3.1 Forecasting Model Comparison
 
-### 3.2 Testing Whether Explanations Match Model Behaviour
+Three forecasting approaches were compared: Gradient Boosting, Prophet, and the same-hour-last-week baseline.
 
-A numerical explanation is useful only if it accurately represents how the model responds to changes in its inputs.
+| Model | Validation MAE | Test MAE | Test RMSE | MAE Change vs Baseline | RMSE Change vs Baseline | Runtime |
+|---|---:|---:|---:|---:|---:|---:|
+| **Gradient Boosting (Selected)** | 46.4 | **38.1** | **60.7** | **-39%** | **-45%** | **1.3 s** |
+| Prophet | 58.7 | 61.0 | 90.1 | -3% | -18% | 10.8 s |
+| Same-hour-last-week (Baseline) | 83.1 | 62.7 | 110.0 | Reference | Reference | <0.1 s |
 
-To test this, the application performs controlled intervention experiments.
+The Gradient Boosting model was selected because it achieved the lowest validation and test errors among the compared models while maintaining a short runtime.
 
-For each significant explanation claim with an estimated effect of at least 20 rentals, the cited factor is changed and the model is run again.
+Compared with the same-hour-last-week baseline, it achieved:
 
-Two measurements are considered:
+- **39% lower MAE.**
+- **45% lower RMSE.**
 
-1. **Factor removed:** The selected-day value of the factor is changed back to its typical-day value while the other factors remain at their selected-day values.
-2. **Factor added alone:** The factor is changed from its typical value to its selected-day value while the other factors remain at their typical reference values.
+Prophet also improved upon the baseline, but its prediction errors and runtime were higher than those of the selected Gradient Boosting model.
 
-The measured changes are compared with the Shapley contribution claimed by the explanation.
+### 3.2 Explanation Validation
+
+The explanation system was tested by changing the factors mentioned in the explanations and comparing their claimed contributions with the changes measured by re-running the model.
+
+Two intervention experiments were performed:
+
+1. **Switch back to typical:** The selected-day value of a factor is changed back to its typical-day value while the other factors remain unchanged.
+2. **Add alone:** A factor is changed from its typical value to its selected-day value while the other factors remain at their typical values.
 
 The results are:
 
-| Explanation Validation Check | Result |
-|---|---:|
-| Significant claims tested | 281 |
-| Directional agreement across the intervention measurements | 99.3% |
-| Claimed contribution falling between the two intervention measurements | 100% |
-| Median gap between claimed and measured size when removing a factor | Approximately 18% |
-| Correlation between explained and actual demand deviations | 0.90 |
+| Validation Check | Gradient Boosting | Same-hour-last-week |
+|---|---:|---:|
+| Claims tested (effect ≥ 20 rentals) | 281 | 86 |
+| Claimed sign matches measured sign (switch back to typical) | 99% | 100% |
+| Claimed sign matches measured sign (add alone) | 99% | 100% |
+| Claimed contribution lies between the two experiments | 100% | 100% |
+| Median gap to switch-back measurement | 18% | 0% |
+| Largest additivity error (rentals) | 1.1 × 10⁻¹³ | 1.7 × 10⁻¹³ |
+| Internal feature names in explanations | 0 | 0 |
+| Correlation: explained gap vs actual gap | 0.90 | 0.35 |
 
-These checks evaluate whether the explanation represents the selected model's behaviour. The 99.3% result refers to directional agreement in the intervention checks, not prediction accuracy.
+The results indicate that the explanations closely represent the behaviour of the selected model. For Gradient Boosting, 99% of the tested claims matched the measured direction in both intervention experiments, and all tested claimed contributions fell between the two intervention measurements.
 
-The 100% result means that every tested claimed contribution fell between the two corresponding intervention measurements.
+The baseline also achieved 100% directional agreement. However, it uses a more limited set of information and does not use weather or holiday factors.
 
-The correlation of 0.90 measures the relationship between explained forecast deviations and actual demand deviations. It does not mean that the explanations predict actual demand with 90% accuracy.
+### 3.3 Verifying Ignored Factors
 
-### 3.3 Verifying Factors Ignored by a Model
+The application also checks whether factors reported as ignored genuinely have no influence on a model's predictions.
 
-The explanation system also checks whether factors reported as ignored really have no effect on a model's predictions.
+This is tested by randomising the corresponding inputs and measuring the maximum change in the forecast.
 
-Inputs associated with factors not used by the model are randomised, and the predictions are compared before and after the changes.
+- **Gradient Boosting:** No factors are ignored.
+- **Same-hour-last-week baseline:** Holiday / type of day, temperature, rain/snow/cloud, humidity/wind, and recent-demand inputs produce a forecast change of 0.0 when randomised.
 
-For the tested ignored factors, the measured prediction change was 0.0 for the baseline and Prophet models.
-
-This helps prevent misleading explanations in which the application attributes a prediction to information that the selected model does not use.
+This check helps ensure that the explanation does not attribute a prediction to information that the selected model does not use.
 
 ### 3.4 Data Leakage Testing
 
-The forecasting system must not use future information that would be unavailable when the prediction is generated.
+To check whether future information affects the forecasting pipeline, future rental counts and observed weather are replaced with random values.
 
-To test this, future rental counts and observed weather are replaced with random values, and the forecasting and explanation pipeline is evaluated again.
+The results were:
 
-Results:
-
-- All **9 out of 9 leakage checks** produced identical forecasts and explanations.
+- All **9 out of 9 checks** produced identical forecasts and explanations.
 - The positive control changed as expected, with a maximum difference of approximately 110 rentals.
 
-The positive control is important because it demonstrates that the test can detect a change when a deliberately leakage-sensitive condition is introduced.
+The positive control demonstrates that the test can detect a change when a deliberately leakage-sensitive condition is introduced.
 
-These checks provide evidence that the tested pipeline is not using the replaced future values.
+### 3.5 Prediction Interval Coverage
 
-### 3.5 Prediction Interval Evaluation
+The nominal 80% prediction interval covered **77.8% of actual hourly observations** during the test period.
 
-The system's nominal 80% prediction interval covered **77.8% of actual hourly observations** during the test period.
+This is slightly below the intended coverage, indicating that the prediction ranges provide useful uncertainty information but are not perfectly calibrated.
 
-This is slightly below the intended coverage. It indicates that the prediction intervals provide useful uncertainty information, but their calibration is not perfect.
+### 3.6 Explanation Agreement with Actual Demand
 
-### 3.6 Comparing Explanations with Actual Demand
+It is important to distinguish between explaining the model's prediction and correctly predicting actual demand.
 
-It is important to distinguish two different questions:
+For Gradient Boosting, the explained gaps matched the direction of the actual demand gaps on **82% of test days**.
 
-1. Does the explanation accurately describe why the model produced its prediction?
-2. Does the model's prediction accurately reflect what actually happened?
+The correlation between explained and actual demand deviations was **0.90** for Gradient Boosting and **0.35** for the same-hour-last-week baseline.
 
-The intervention tests primarily address the first question.
+These results measure different aspects of the system. The intervention experiments evaluate how faithfully explanations represent model behaviour, while the 82% result measures directional agreement with actual demand.
 
-For the second question, the explained gaps matched the direction of the actual demand gap on **82% of test days** for LightGBM.
+The application's **Test the Model** tab makes this validation interactive. Operators can change a cited factor using a slider and compare the explanation's claimed impact with the impact measured by re-running the model.
 
-This difference exists because a model can consistently explain its own prediction while still making an inaccurate forecast. Shapley values explain model behaviour; they do not guarantee that the model has captured every real-world factor affecting demand.
+## 4. Limitations
 
-The application makes this validation accessible through its **Test the Model** tab, where an operator can change a cited factor using a slider and compare the explanation's claimed contribution with the measured change obtained by re-running the model.
-
-## 4. Limitations and Assumptions
-
-### 4.1 Explanations Do Not Establish Causality
-
-Shapley values explain the relationship between model inputs and model predictions. They do not prove that changing a particular real-world condition will cause the same change in actual rental demand.
-
-Correlated variables, such as temperature and season, may also share explanatory credit.
-
-### 4.2 Typical-Day Reference Can Be Influenced by Recent Weeks
-
-The typical-day reference is calculated from the previous four occurrences of the same weekday. If those weeks contain unusual demand patterns, the reference may not represent a stable normal day.
-
-### 4.3 Simulated Weather Forecasts
-
-The dataset does not provide archived day-ahead weather forecasts. The project uses simulated weather inputs generated from observed weather with added bias and hourly noise.
-
-Actual operational performance may differ when real weather forecasts are used.
-
-### 4.4 No Station-Level Forecasting
-
-The dataset contains city-wide rental totals rather than individual station-level demand. Therefore, the application can identify expected demand peaks but cannot determine which stations need additional bikes.
-
-### 4.5 Unusual Events and Demand Changes
-
-Rare events are difficult to learn from limited historical observations, particularly during the Christmas–New Year period.
-
-For example:
-
-- On **25 December**, the model predicted 2,424 rentals while actual demand was 1,013. The application assigned Low reliability.
-- On **22 December**, the model predicted 2,881 rentals while actual demand was 1,749. However, the application assigned High reliability.
-
-The 22 December result demonstrates that the reliability system cannot identify every unexpected demand change. Its indicators are based on available historical and contextual information, so unusual events may still produce overconfident predictions.
-
-### 4.6 Limited Evaluation Coverage
-
-The evaluation covers one 28-day winter period from a single city dataset. The results do not establish that the model will perform equally well across different seasons, cities, or operating conditions.
+- **Explains the model, not the world.** Shapley values describe how the model uses its inputs; they do not prove cause and effect. Correlated factors, such as temperature and season, may share explanatory credit.
+- **Typical-day dependency.** The typical-day reference depends on the previous four occurrences of the same weekday. A few unusual weeks may therefore influence what is considered normal.
+- **Simulated weather forecast.** Archived day-ahead weather forecasts were not available in the dataset. The simulated weather feed may differ from real operational weather forecasts, so live forecasting accuracy may be lower.
+- **City-wide predictions only.** The dataset contains city-wide rental counts rather than station-level counts. The application can identify when demand peaks, but not which individual stations need additional bikes.
+- **Rare and unexpected demand patterns.** Late December appears only once in the available training history. On 25 December, the model predicted 2,424 rentals against 1,013 actual rentals and assigned Low reliability. On **22 December**, actual demand was 1,749 against 2,881 predicted rentals, but the application still assigned High reliability. This shows that reliability indicators cannot identify every unexpected demand change.
+- **Limited evaluation period.** Only one 28-day winter period was evaluated. Performance across other seasons and cities remains unverified.
+- **Explanation agreement with reality.** Although explanations closely represent the model's behaviour, explained gaps matched the direction of actual demand gaps on 82% of test days for Gradient Boosting.
 
 ## 5. Conclusion
 
-The Bike-Share Demand Planner demonstrates an approach to combining hourly demand forecasting with explanations that are understandable to operational users.
+The Bike-Share Demand Planner combines hourly demand forecasting, explainable machine learning, and operational planning support in a single application.
 
-The selected LightGBM model achieved lower MAE and RMSE than the same-hour-last-week baseline and Prophet during the 28-day evaluation period. The explanation layer uses exact Shapley values to quantify how six understandable groups of factors contribute to the difference between a selected day and its typical-day reference.
+The selected Gradient Boosting model achieved a test MAE of 38.1 and RMSE of 60.7, reducing errors by 39% and 45%, respectively, compared with the same-hour-last-week baseline. Exact Shapley values provide measurable explanations of how different factors contribute to predicted demand, while intervention experiments help verify that these explanations reflect the selected model's behaviour.
 
-The explanations are dynamically generated from the selected model, tested through controlled input interventions, and presented alongside reliability indicators and prediction ranges. Additional checks examine ignored factors and potential data leakage.
+The application also includes model comparison, reliability indicators, prediction ranges, and data leakage checks to support more informed operational decisions.
 
-The project also identifies important limitations, including simulated weather forecasts, city-wide rather than station-level predictions, unusual demand events, and the difference between explaining model behaviour and explaining real-world demand.
-
-Overall, the project focuses not only on producing demand forecasts, but also on making those forecasts understandable, testable, and useful for operational planning.
+Although limitations remain, particularly with simulated weather forecasts, rare demand events, and the absence of station-level predictions, the project demonstrates how machine learning forecasts can be made more transparent, understandable, and useful for real-world bike-share demand planning.
