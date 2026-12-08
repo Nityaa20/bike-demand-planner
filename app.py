@@ -186,16 +186,12 @@ div[role="radiogroup"] label, div[role="radiogroup"] label p, div[role="radiogro
   color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; background:#ffffff !important; }
 [data-baseweb="select"] *, [data-baseweb="input"] * { color:__INK__ !important; }
 [data-baseweb="select"] svg, [data-baseweb="input"] svg { fill:#475569 !important; color:#475569 !important; }
-/* opened menus and the calendar pop-up are drawn outside the page: force them light as well */
-[data-baseweb="popover"] > div, [data-baseweb="popover"] ul, [data-baseweb="menu"], [data-baseweb="calendar"] { background:#ffffff !important; }
-[data-baseweb="popover"] li, [data-baseweb="popover"] li *, [data-baseweb="menu"] *, [data-baseweb="calendar"] * { color:__INK__ !important; }
-[data-baseweb="popover"] li:hover { background:#eef2ff !important; }
-
 /* sliders, expanders, alerts */
 [data-testid="stSliderThumbValue"], [data-testid="stTickBarMin"], [data-testid="stTickBarMax"] { color:__INK__ !important; }
 div[data-testid="stExpander"] details, div[data-testid="stExpander"] summary { background:#ffffff !important; color:__INK__ !important; }
 div[data-testid="stExpander"] summary svg { fill:__INK__ !important; }
-[data-testid="stAlert"] p, [data-testid="stAlert"] li, [data-testid="stAlert"] strong { color:__INK__ !important; }
+.alert { border-radius:12px; padding:14px 18px; margin:8px 0; font-size:1rem; line-height:1.6; overflow-wrap:anywhere; }
+.alert .al-p { margin:0 0 8px; } .alert .al-p:last-child { margin-bottom:0; }
 </style>
 """
 for _k, _v in {"__INK__": INK, "__MUTED__": MUTED, "__LINE__": LINE, "__TEAL__": TEAL}.items():
@@ -204,7 +200,9 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 ART = C.ART
 if not (ART / "forecasts_test.csv").exists():
-    st.error("Artifacts not found. Run `python run_all.py` once, then restart the app.")
+    st.markdown("<div style='border-left:5px solid #dc2626;background:#fef2f2;color:#7f1d1d;border-radius:12px;padding:14px 18px;font-size:1rem'>"
+                "<b>Artifacts not found.</b> Make sure the <b>artifacts</b> and <b>data</b> folders are in the repository "
+                "(or run <b>python run_all.py</b> once), then restart the app.</div>", unsafe_allow_html=True)
     st.stop()
 
 
@@ -259,6 +257,13 @@ def wrap_lbl(label, width: int = 14) -> str:
 def sec(title: str, sub: str | None = None):
     s = f"<div class='sec-s'>{sub}</div>" if sub else ""
     st.markdown(f"<div class='sec'><div class='sec-t'>{title}</div>{s}</div>", unsafe_allow_html=True)
+
+
+def alert(kind: str, body_html: str):
+    """Own alert box with fixed light colours (Streamlit's st.error/st.success follow the host theme and can be unreadable)."""
+    bg, bd, fg = {"ok": ("#f0fdf4", "#16a34a", "#14532d"), "warn": ("#fffbeb", "#d97706", "#78350f"),
+                  "bad": ("#fef2f2", "#dc2626", "#7f1d1d"), "info": ("#eef2ff", TEAL, "#1e1b4b")}[kind]
+    st.markdown(f"<div class='alert' style='background:{bg};border-left:5px solid {bd};color:{fg}'>{body_html}</div>", unsafe_allow_html=True)
 
 
 def page_title(title: str, sub: str | None = None):
@@ -501,12 +506,13 @@ with tab_dash:
             show(cf)
         with k2:
             if not risk_h:
-                st.success("Comfortable: even the high end of the likely range stays within your capacity all day.")
+                alert("ok", "<div class='al-p'><b>Comfortable.</b> Even the high end of the likely range stays within your capacity all day.</div>")
             else:
-                msg = (f"**{len(exp_h)} hour(s) above capacity**" + (f", worst at {hour_label(int(np.argmax(short_exp)))} (~{short_exp.max():.0f} short)" if exp_h else "")
-                       + f".\n\n**{len(risk_h)} hour(s) at risk** if demand lands at the high end (up to {short_hi.max():.0f} short).\n\n"
-                       f"Unmet demand: ~{short_exp.sum():,.0f} expected, up to {short_hi.sum():,.0f} in the high case.")
-                (st.error if exp_h else st.warning)(msg)
+                parts = [f"<b>{len(exp_h)} hour(s) above capacity</b>"
+                         + (f", worst at {hour_label(int(np.argmax(short_exp)))} (~{short_exp.max():.0f} short)" if exp_h else "") + ".",
+                         f"<b>{len(risk_h)} hour(s) at risk</b> if demand lands at the high end (up to {short_hi.max():.0f} short).",
+                         f"Unmet demand: ~{short_exp.sum():,.0f} expected, up to {short_hi.sum():,.0f} in the high case."]
+                alert("bad" if exp_h else "warn", "".join(f"<div class='al-p'>{x}</div>" for x in parts))
 
 # =============================================================== WHY
 with tab_why:
@@ -545,7 +551,7 @@ with tab_why:
         else:
             st.markdown("Nothing stands out: the model sees an ordinary day.")
         if d["ignored_text"]:
-            st.info(d["ignored_text"])
+            alert("info", f"<div class='al-p'>{esc(d['ignored_text'])}</div>")
     with c2:
         sec("Context")
         st.markdown(f"<div class='card'><div class='k'>Weather the model was given</div><div class='n' style='color:{INK};margin-top:8px;font-size:1rem'>{out['weather_summary']}</div></div>",
@@ -775,10 +781,14 @@ with tab_val:
     model = S.model_for(key, day)
     base_f, new_f = model.predict(X0), model.predict(X1)
     delta = new_f.sum() - base_f.sum()
-    a, b, c = st.columns(3, gap="large")
-    a.metric("Original forecast", f"{base_f.sum():,.0f}")
-    b.metric("After your changes", f"{new_f.sum():,.0f}", f"{delta:+,.0f} ({delta / max(base_f.sum(), 1) * 100:+.1f}%)")
-    c.metric("Model reacts?", "Yes" if abs(delta) >= 1 else "No change")
+    dpct = delta / max(base_f.sum(), 1) * 100
+    dcol = "#16a34a" if delta > 0.5 else "#dc2626" if delta < -0.5 else MUTED
+    arrow = "▲" if delta > 0.5 else "▼" if delta < -0.5 else "•"
+    st.markdown(f"""<div class='grid3'>
+<div class='card'><div class='k'>Original forecast</div><div class='v'>{base_f.sum():,.0f}</div><div class='n'>rentals for the day</div></div>
+<div class='card'><div class='k'>After your changes</div><div class='v'>{new_f.sum():,.0f}</div><div class='n' style='color:{dcol};font-weight:700'>{arrow} {delta:+,.0f} ({dpct:+.1f}%)</div></div>
+<div class='card'><div class='k'>Model reacts?</div><div class='v'>{'Yes' if abs(delta) >= 1 else 'No change'}</div><div class='n'>to the inputs you changed</div></div>
+</div>""", unsafe_allow_html=True)
     wf2 = go.Figure()
     wf2.add_trace(go.Scatter(x=hours, y=base_f, name="Original", line=dict(color="#94a3b8", width=2.5)))
     wf2.add_trace(go.Scatter(x=hours, y=new_f, name="After changes", line=dict(color=TEAL, width=3.5), fill="tonexty", fillcolor="rgba(67,56,202,0.10)"))
@@ -786,8 +796,8 @@ with tab_val:
     headroom(wf2, max(np.max(base_f), np.max(new_f)), 1.12)
     show(wf2)
     if key == "baseline" and abs(delta) < 1 and (dt or dh or dw or yl or sky != "As forecast" or hol != h0 or near != bool(X0["near_holiday"].max()) or wk != "As is"):
-        st.success("Exactly as the baseline's explanation says: it only repeats last week, so weather, holiday and yesterday's level do nothing. "
-                   "Only the 'same weekday in earlier weeks' slider moves it.")
+        alert("ok", "<div class='al-p'>Exactly as the baseline's explanation says: it only repeats last week, so weather, holiday and yesterday's level do nothing. "
+                    "Only the 'same weekday in earlier weeks' slider moves it.</div>")
     if abs(delta) >= 1:
         out2 = S.explain(key, day, model=model, X_day=X1)
         st.markdown("**Re-generated explanation for the changed inputs:** " + out2["day"]["headline"])
@@ -832,4 +842,4 @@ with tab_val:
                 lines.append(f"- **{LABEL[k]}:** {ch}")
         st.markdown("**Factors a model is said to ignore really do nothing** (inputs randomised, largest forecast change):\n\n" + "\n".join(lines))
     else:
-        st.warning("Run `python run_all.py` to generate the validation report.")
+        alert("warn", "<div class='al-p'>Run <b>python run_all.py</b> to generate the validation report.</div>")
