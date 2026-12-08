@@ -146,24 +146,27 @@ button[role="tab"][aria-selected="true"] p { color:__TEAL__ !important; }
 .verdict .vt { font-size:1.25rem; font-weight:800; line-height:1.35; }
 .verdict .vs { color:#c7d2fe; font-size:.98rem; }
 
-/* ---------- calendar date picker (built from buttons, so every colour is ours) ---------- */
-.cal-title { font-weight:800; font-size:1.05rem; text-align:center; margin:4px 0 10px; color:__INK__; }
-.cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; margin-bottom:6px; }
-.cal-head span { font-size:.78rem; font-weight:700; color:__MUTED__; }
-.stButton button { background:#ffffff !important; border:1px solid #cbd5e1 !important; border-radius:10px !important; min-height:38px !important; padding:0 !important; width:100%; }
-.stButton button p, .stButton button div, .stButton button span { color:__INK__ !important; font-weight:700 !important; font-size:.95rem !important; margin:0 !important; }
+/* ---------- calendar + example buttons (own buttons, laid out by CSS grid, so every colour and size is ours) ---------- */
+.cal-block { text-align:center; margin:2px 0 4px; }
+.cal-title { font-weight:800; font-size:1rem; margin:2px 0 8px; color:__INK__; }
+.cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.cal-head span { font-size:.74rem; font-weight:700; color:__MUTED__; }
+.cal-blank { height:32px; }
+[class*="st-key-calgrid"] { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px !important; width:100%; max-width:320px; }
+[class*="st-key-calgrid"] > * { min-width:0 !important; width:auto !important; margin:0 !important; }
+[class*="st-key-calgrid"] > *:has(.cal-block) { grid-column:1 / -1; }
+[class*="st-key-exgrid"] { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px !important; width:100%; }
+[class*="st-key-exgrid"] > * { min-width:0 !important; width:auto !important; margin:0 !important; }
+.stButton button { background:#ffffff !important; border:1px solid #cbd5e1 !important; border-radius:9px !important; min-height:32px !important; padding:2px 6px !important; width:100%; line-height:1.2 !important; }
+.stButton button p, .stButton button div, .stButton button span { color:__INK__ !important; font-weight:700 !important; font-size:.88rem !important; margin:0 !important; white-space:normal !important; }
 .stButton button:hover:not(:disabled) { border-color:__TEAL__ !important; background:#eef2ff !important; }
 .stButton button:disabled { opacity:.35 !important; background:#f1f5f9 !important; }
 .stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] { background:__TEAL__ !important; border-color:__TEAL__ !important; }
 .stButton button[kind="primary"] p, .stButton button[kind="primary"] div, .stButton button[kind="primary"] span,
 .stButton button[data-testid="stBaseButton-primary"] p, .stButton button[data-testid="stBaseButton-primary"] div { color:#ffffff !important; }
-div[data-testid="stExpanderDetails"] > div[data-testid="stVerticalBlock"]:has(.stButton) { gap:.4rem !important; }
-/* keep the 7 day-columns side by side even on narrow screens */
-div[data-testid="stHorizontalBlock"]:has(.stButton) { flex-wrap:nowrap !important; gap:4px !important; }
-div[data-testid="stHorizontalBlock"]:has(.stButton) > div { min-width:0 !important; flex:1 1 0 !important; width:auto !important; }
 
 /* ---------- tables (wrapping headers, nothing truncated, clear outlines) ---------- */
-.tbl-wrap { border:1.5px solid #94a3b8; border-radius:14px; overflow-x:auto; margin:10px 0 8px; background:#ffffff; }
+.tbl-wrap { overflow-x:auto; margin:10px 0 8px; background:#ffffff; }
 table.tbl { border-collapse:separate; border-spacing:0; width:100%; font-size:.95rem; background:#ffffff; }
 table.tbl th { background:#eef2f7; color:#0f172a; font-weight:700; text-align:left; padding:12px 16px; vertical-align:bottom; line-height:1.35;
                border-bottom:1.5px solid #94a3b8; border-right:1px solid #cbd5e1; }
@@ -199,13 +202,12 @@ button[role="tab"]:focus, button[role="tab"]:focus-visible { outline:none !impor
 /* radio (forecasting model) */
 div[role="radiogroup"] label, div[role="radiogroup"] label p, div[role="radiogroup"] label span { color:__INK__ !important; opacity:1 !important; }
 
-/* text inputs, date picker, dropdowns */
-[data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="base-input"], [data-baseweb="select"] > div {
-  background:#ffffff !important; border-color:#cbd5e1 !important; border-radius:10px !important; }
-[data-baseweb="input"] input, [data-baseweb="base-input"] input, [data-baseweb="select"] input {
-  color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; background:#ffffff !important; }
-[data-baseweb="select"] *, [data-baseweb="input"] * { color:__INK__ !important; }
+/* dropdowns and text boxes: every inner layer white + dark text, so no dark layer can show through */
+[data-baseweb="select"], [data-baseweb="select"] *, [data-baseweb="input"], [data-baseweb="input"] *, [data-baseweb="base-input"], [data-baseweb="base-input"] * {
+  background-color:#ffffff !important; color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; }
+[data-baseweb="select"] > div, [data-baseweb="input"] { border:1px solid #cbd5e1 !important; border-radius:10px !important; }
 [data-baseweb="select"] svg, [data-baseweb="input"] svg { fill:#475569 !important; color:#475569 !important; }
+
 /* sliders, expanders, alerts */
 [data-testid="stSliderThumbValue"], [data-testid="stTickBarMin"], [data-testid="stTickBarMax"] { color:__INK__ !important; }
 div[data-testid="stExpander"] details, div[data-testid="stExpander"] summary { background:#ffffff !important; color:__INK__ !important; }
@@ -293,24 +295,32 @@ def _set_day(key: str, d):
     st.session_state[key] = d
 
 
+def _grid(key: str):
+    """A container carrying a CSS class (st-key-<key>) that the stylesheet turns into a grid."""
+    try:
+        return st.container(key=key)
+    except TypeError:            # very old Streamlit: no key support, the buttons simply stack
+        return st.container()
+
+
 def calendar_pick(label: str, key: str, default):
-    """Calendar-style date selection (month grid of buttons). Days outside the test period are greyed out."""
+    """Compact calendar-style date selection. Days outside the test period are greyed out."""
     st.session_state.setdefault(key, default)
     cur = st.session_state[key]
     t0, t1 = S.test_start.date(), S.last_day.date()
     with st.expander(f"📅 {label + ': ' if label else ''}{cur:%a %d %b %Y}"):
-        m = _dt.date(t0.year, t0.month, 1)
-        while m <= t1:
-            st.markdown(f"<div class='cal-title'>{m:%B %Y}</div><div class='cal-head'>"
-                        + "".join(f"<span>{w}</span>" for w in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) + "</div>", unsafe_allow_html=True)
-            for week in _cal.Calendar(firstweekday=6).monthdatescalendar(m.year, m.month):
-                for col, d_ in zip(st.columns(7, gap="small"), week):
-                    if d_.month != m.month:
-                        col.markdown("<div style='height:38px'></div>", unsafe_allow_html=True)
-                        continue
-                    col.button(str(d_.day), key=f"{key}_{d_.isoformat()}", disabled=not (t0 <= d_ <= t1),
-                               type="primary" if d_ == cur else "secondary", on_click=_set_day, args=(key, d_), **_BTN_KW)
-            m = _dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+        with _grid(f"calgrid_{key}"):
+            m = _dt.date(t0.year, t0.month, 1)
+            while m <= t1:
+                st.markdown(f"<div class='cal-block'><div class='cal-title'>{m:%B %Y}</div><div class='cal-head'>"
+                            + "".join(f"<span>{w}</span>" for w in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) + "</div></div>", unsafe_allow_html=True)
+                for _ in range((m.weekday() + 1) % 7):                      # blanks before the 1st (weeks start on Sunday)
+                    st.markdown("<div class='cal-blank'></div>", unsafe_allow_html=True)
+                for n in range(1, _cal.monthrange(m.year, m.month)[1] + 1):
+                    d_ = _dt.date(m.year, m.month, n)
+                    st.button(str(n), key=f"{key}_{d_.isoformat()}", disabled=not (t0 <= d_ <= t1),
+                              type="primary" if d_ == cur else "secondary", on_click=_set_day, args=(key, d_), **_BTN_KW)
+                m = _dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
     return st.session_state[key]
 
 
@@ -323,27 +333,21 @@ _NUM = re.compile(r"^[+\-−]?\d[\d,]*(\.\d+)?(e[+\-]?\d+)?\s*%?$", re.I)
 
 
 def html_table(df: pd.DataFrame, highlight_row: int | None = None, outer: bool = True):
-    """Plain HTML table: headers and cells wrap, so no label is ever truncated with '…'.
-    All borders are inline styles so no host theme can override them. outer=False when the table sits inside a bordered box."""
+    """Plain HTML table with a complete grid: every cell has its own outline. Headers and cells wrap (nothing is truncated).
+    Borders are inline styles so no host theme can override them. (outer is kept for compatibility and ignored.)"""
     cells = [[str(v) for v in row] for row in df.itertuples(index=False, name=None)]
     num_col = [j > 0 and bool(cells) and all(_NUM.match(r[j].strip()) for r in cells) for j in range(len(df.columns))]
-    n_c, n_r = len(df.columns), len(cells)
-    EDGE, GRIDC = "#94a3b8", "#cbd5e1"
-    head = "".join(
-        f"<th class='{'num' if num_col[j] else ''}' style='background:#eef2f7;color:#0f172a;font-weight:700;padding:12px 16px;vertical-align:bottom;line-height:1.35;"
-        f"text-align:{'right' if num_col[j] else 'left'};border-bottom:1.5px solid {EDGE};{'' if j == n_c - 1 else f'border-right:1px solid {GRIDC};'}'>{esc(c)}</th>"
-        for j, c in enumerate(df.columns))
+    BOX = "border:1px solid #64748b;"
+    head = "".join(f"<th class='{'num' if num_col[j] else ''}' style='{BOX}background:#e8edf4;color:#0f172a;font-weight:700;padding:12px 16px;"
+                   f"vertical-align:bottom;line-height:1.35;text-align:{'right' if num_col[j] else 'left'}'>{esc(c)}</th>" for j, c in enumerate(df.columns))
     body = ""
     for i, r in enumerate(cells):
-        tds = "".join(
-            f"<td class='{'num' if num_col[j] else ''}' style='padding:12px 16px;vertical-align:top;line-height:1.45;color:#0f172a;"
-            f"text-align:{'right' if num_col[j] else 'left'};{'font-weight:600;' if j == 0 else ''}{'background:#eef2ff;' if i == highlight_row else ''}"
-            f"{'' if i == n_r - 1 else f'border-bottom:1px solid {GRIDC};'}{'' if j == n_c - 1 else f'border-right:1px solid {GRIDC};'}'>{esc(v)}</td>"
-            for j, v in enumerate(r))
+        tds = "".join(f"<td class='{'num' if num_col[j] else ''}' style='{BOX}padding:12px 16px;vertical-align:top;line-height:1.45;color:#0f172a;"
+                      f"background:{'#eef2ff' if i == highlight_row else '#ffffff'};text-align:{'right' if num_col[j] else 'left'};"
+                      f"{'font-weight:600;' if j == 0 else ''}'>{esc(v)}</td>" for j, v in enumerate(r))
         body += f"<tr>{tds}</tr>"
-    wrap = (f"border:1.5px solid {EDGE};border-radius:14px;" if outer else "") + "overflow-x:auto;background:#ffffff;margin:6px 0 6px;"
-    st.markdown(f"<div class='tbl-wrap' style='{wrap}'><table class='tbl' style='border-collapse:separate;border-spacing:0;width:100%;font-size:.95rem;background:#ffffff'>"
-                f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='tbl-wrap' style='overflow-x:auto;margin:10px 0 8px'><table class='tbl' style='border-collapse:collapse;width:100%;font-size:.95rem;"
+                f"background:#ffffff;border:1px solid #64748b'><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>", unsafe_allow_html=True)
 
 
 _PLOT_KW = {"width": "stretch"} if "width" in inspect.signature(st.plotly_chart).parameters else {"use_container_width": True}
@@ -386,23 +390,16 @@ def headroom(fig, top_value: float, factor: float = 1.22):
     return fig
 
 
-EXAMPLES = {
-    "Choose an example": None,
-    "Normal weekday (Wed 12 Dec)": "2012-12-12",
-    "Normal weekend day (Sun 16 Dec)": "2012-12-16",
-    "Public holiday (Tue 25 Dec)": "2012-12-25",
-    "Day before Christmas (Mon 24 Dec)": "2012-12-24",
-    "Rain / wind caution day (Mon 10 Dec)": "2012-12-10",
-    "A surprise the model could not see (Sat 22 Dec)": "2012-12-22",
-}
+EXAMPLES = [
+    ("Normal weekday", "2012-12-12", "Wed 12 Dec"),
+    ("Weekend day", "2012-12-16", "Sun 16 Dec"),
+    ("Public holiday", "2012-12-25", "Tue 25 Dec"),
+    ("Day before Christmas", "2012-12-24", "Mon 24 Dec"),
+    ("Rain / wind day", "2012-12-10", "Mon 10 Dec"),
+    ("A surprise day", "2012-12-22", "Sat 22 Dec: something the model could not see"),
+]
 if "day" not in st.session_state:
     st.session_state["day"] = pd.Timestamp("2012-12-12").date()
-
-
-def _jump():
-    v = EXAMPLES[st.session_state["example"]]
-    if v:
-        st.session_state["day"] = pd.Timestamp(v).date()
 
 
 # ------------------------------------------------------------------ header + control bar
@@ -411,7 +408,7 @@ st.markdown("<div class='brand'><div class='logo'>🚲</div><div class='txt'><di
             f"<div class='chip'>{len(FC) // 24}-day test period · {len(FC):,} hourly forecasts</div></div>", unsafe_allow_html=True)
 
 with st.container(border=True):
-    c_a, c_b, c_c = st.columns([1.2, 1.4, 1.7], gap="large")
+    c_a, c_b, c_c = st.columns([1.1, 1.6, 1.5], gap="large")
     with c_a:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Day to forecast</div>",
                     unsafe_allow_html=True)
@@ -419,7 +416,10 @@ with st.container(border=True):
     with c_b:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Quick examples</div>",
                     unsafe_allow_html=True)
-        st.selectbox("Example", list(EXAMPLES), key="example", on_change=_jump, label_visibility="collapsed")
+        with _grid("exgrid"):
+            for lbl, iso, tip in EXAMPLES:
+                st.button(lbl, key=f"ex_{iso}", help=tip, type="primary" if st.session_state["day"] == pd.Timestamp(iso).date() else "secondary",
+                          on_click=_set_day, args=("day", pd.Timestamp(iso).date()), **_BTN_KW)
     with c_c:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Forecasting model</div>",
                     unsafe_allow_html=True)
@@ -877,34 +877,32 @@ with tab_val:
         rows.append({"Reason cited": r["label"], "Claimed effect (rentals)": f"{round(r['effect']):+,}",
                      "Measured: switch it back to typical": f"{round(float(model.predict(X0).sum() - model.predict(Xr).sum())):+,}",
                      "Measured: add it alone to a typical day": f"{round(float(model.predict(Xa).sum() - model.predict(R).sum())):+,}"})
-    with st.container(border=True):
-        if rows:
-            html_table(pd.DataFrame(rows), outer=False)
-            st.caption("The claimed number should have the same sign as both measurements and lie between them (reasons interact, so they differ a little).")
-        else:
-            st.write("This model cites no day-level reasons for this day.")
+    if rows:
+        html_table(pd.DataFrame(rows))
+        st.caption("The claimed number should have the same sign as both measurements and lie between them (reasons interact, so they differ a little).")
+    else:
+        st.write("This model cites no day-level reasons for this day.")
     sec("C. Offline validation over all 28 days")
-    with st.container(border=True):
-        if VAL:
-            pm = VAL["per_model"]
-            tab = pd.DataFrame({LABEL[k]: {
-                "Claims tested (≥20 rentals)": pm[k].get("n_claims_ge20"),
-                "Claimed sign = measured sign (switch back to typical)": f"{pm[k].get('sign_agree_remove_all', 0) * 100:.0f}%",
-                "Claimed sign = measured sign (add alone)": f"{pm[k].get('sign_agree_add_alone', 0) * 100:.0f}%",
-                "Claim lies between the two experiments": f"{pm[k].get('share_between_two_experiments', 0) * 100:.0f}%",
-                "Median gap to 'switch back' measurement": f"{pm[k].get('median_abs_rel_gap_remove_all', 0) * 100:.0f}%",
-                "Largest additivity error (rentals)": f"{pm[k]['max_additivity_error']:.1e}",
-                "Internal feature names in text": pm[k]["banned_term_hits"],
-                "Correlation: explained gap vs actual gap": f"{pm[k]['reality_corr_explained_vs_actual_gap']:.2f}",
-            } for k in KEYS if k in pm})
-            tab = tab.astype(str).rename_axis("Check").reset_index()
-            html_table(tab, outer=False)
-            ig = VAL["ignored_factor_check"]
-            lines = []
-            for k in KEYS:
-                if k in ig:
-                    ch = ", ".join(f"{GROUP_LABEL[x]} → {v:.1f}" for x, v in ig[k]["max_forecast_change_when_perturbed"].items()) or "nothing ignored"
-                    lines.append(f"- **{LABEL[k]}:** {ch}")
-            st.markdown("**Factors a model is said to ignore really do nothing** (inputs randomised, largest forecast change):\n\n" + "\n".join(lines))
-        else:
-            alert("warn", "<div class='al-p'>Run <b>python run_all.py</b> to generate the validation report.</div>")
+    if VAL:
+        pm = VAL["per_model"]
+        tab = pd.DataFrame({LABEL[k]: {
+            "Claims tested (≥20 rentals)": pm[k].get("n_claims_ge20"),
+            "Claimed sign = measured sign (switch back to typical)": f"{pm[k].get('sign_agree_remove_all', 0) * 100:.0f}%",
+            "Claimed sign = measured sign (add alone)": f"{pm[k].get('sign_agree_add_alone', 0) * 100:.0f}%",
+            "Claim lies between the two experiments": f"{pm[k].get('share_between_two_experiments', 0) * 100:.0f}%",
+            "Median gap to 'switch back' measurement": f"{pm[k].get('median_abs_rel_gap_remove_all', 0) * 100:.0f}%",
+            "Largest additivity error (rentals)": f"{pm[k]['max_additivity_error']:.1e}",
+            "Internal feature names in text": pm[k]["banned_term_hits"],
+            "Correlation: explained gap vs actual gap": f"{pm[k]['reality_corr_explained_vs_actual_gap']:.2f}",
+        } for k in KEYS if k in pm})
+        tab = tab.astype(str).rename_axis("Check").reset_index()
+        html_table(tab)
+        ig = VAL["ignored_factor_check"]
+        lines = []
+        for k in KEYS:
+            if k in ig:
+                ch = ", ".join(f"{GROUP_LABEL[x]} → {v:.1f}" for x, v in ig[k]["max_forecast_change_when_perturbed"].items()) or "nothing ignored"
+                lines.append(f"- **{LABEL[k]}:** {ch}")
+        st.markdown("**Factors a model is said to ignore really do nothing** (inputs randomised, largest forecast change):\n\n" + "\n".join(lines))
+    else:
+        alert("warn", "<div class='al-p'>Run <b>python run_all.py</b> to generate the validation report.</div>")
