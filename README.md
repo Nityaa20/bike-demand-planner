@@ -1,96 +1,289 @@
 # 🚲 Bike-Share Demand Planner with Explainable Forecasts
 
-Rolling 24-hour-ahead hourly rental forecasts for the last 28 days of the UCI Bike Sharing dataset,
-a Streamlit planning tool, and a plain-language explanation layer that is computed from the selected model.
+A machine learning-powered bike-share demand forecasting and planning application that predicts hourly bike rentals for the next 24 hours, explains why demand is expected to change, and helps operators make informed decisions about bike availability.
 
-**Demo video:** _paste your Loom / YouTube (unlisted) link here_
+The project uses rolling 24-hour-ahead forecasts on the final 28 days of the UCI Bike Sharing dataset. It combines model comparison, feature-based forecasting, explainability, uncertainty assessment, and an interactive Streamlit dashboard.
 
-## Run it (3 commands)
+## 🔗 Project Links
+
+- **Live Application:** https://bike-demand-planner.streamlit.app/
+- **GitHub Repository:** https://github.com/Nityaa20/bike-demand-planner
+- **Demo Video (3–5 minutes):** `PASTE_YOUR_UNLISTED_YOUTUBE_OR_LOOM_LINK_HERE`
+
+## ✨ Key Features
+
+### 1. Today's Briefing
+- Select a date from the 28-day test period.
+- Switch between the selected LightGBM model and the same-hour-last-week baseline.
+- View predicted and actual daily rental totals.
+- View MAE and RMSE for the selected model over the complete test period.
+- Visualize predicted versus actual hourly rentals across 24 hours.
+- View the calibrated 80% prediction range.
+- Identify the top three peak-demand hours.
+- Get shift-wise demand summaries for Night, Morning, Midday, and Evening.
+- Receive operator recommendations for demand management.
+- Use the capacity check to identify hours when expected demand may exceed available bikes.
+
+### 2. Why This Forecast
+- Understand why the forecast is higher or lower than a typical comparable day.
+- Explore quantified contributions from calendar, weather, and historical-demand factors.
+- View a waterfall chart of the factors contributing to the forecast.
+- Compare the selected day with the previous four comparable weekdays.
+- Read separate explanations for the top three peak-demand hours.
+- Explanations are generated from the selected model's behaviour rather than generic fixed rules.
+
+### 3. Compare Models
+Three comparison sections are provided:
+
+- **Model validation:** Compare validation and test performance, runtime, and the reasoning behind the selected model.
+- **Showdown:** Select a test date and compare the hourly predictions of LightGBM, Prophet, and the baseline.
+- **Tuning:** Explore eight experiment categories covering feature selection, weather inputs, training history, model complexity, number of trees, target transformation, retraining frequency, and Prophet settings.
+
+### 4. Compare Days
+- Select two different dates for comparison.
+- Compare their hourly demand patterns and actual rentals.
+- Review predicted totals, peak hours, and reliability.
+- Understand how demand changes between normal and unusual days.
+
+### 5. Test the Model
+- Perform interactive what-if experiments by changing temperature, sky conditions, humidity, wind, holiday status, day type, and recent-demand inputs.
+- Re-run the selected model with modified inputs.
+- Compare the original and modified forecasts.
+- Check whether the explanation's claimed contribution agrees with the measured change.
+- Review offline explanation-validation and leakage-test results.
+
+## 📊 Model Comparison Results
+
+The final 28 days of the dataset (4 December 2012 – 31 December 2012) were held out for testing, giving 672 hourly forecasts.
+
+| Approach | Test MAE | Test RMSE | Runtime |
+|---|---:|---:|---:|
+| Same hour last week (Baseline) | 62.70 | 110.02 | 0.05 s |
+| Average of same hour, last 4 weeks | 67.62 | 117.46 | 0.04 s |
+| Prophet with weather forecast and holidays | 61.03 | 90.11 | 10.81 s |
+| **LightGBM (Selected)** | **38.05** | **60.73** | **1.31 s** |
+
+LightGBM was selected because it achieved the lowest test MAE and RMSE among the legitimate approaches while remaining computationally efficient.
+
+Compared with the same-hour-last-week baseline:
+- MAE improved by approximately **39.3%**.
+- RMSE improved by approximately **44.8%**.
+- All 28 days were forecast in approximately **1.31 seconds**.
+
+The application’s main model selector provides LightGBM and the same-hour-last-week baseline. Prophet and the other approaches are included in the model-comparison view.
+
+### Additional Experiments
+
+The project also evaluates:
+- LightGBM without weather inputs.
+- LightGBM using the last observed weather instead of simulated forecast weather.
+- LightGBM with perfect observed weather as an upper-bound experiment only. This version uses information unavailable at forecast time and is therefore excluded from legitimate model selection.
+
+## 🔍 Explainability Method
+
+The application uses a model-based explanation method built around a typical comparable day.
+
+1. A typical reference day is constructed using median input values from the previous four same weekdays.
+2. Model inputs are grouped into six operator-level factors:
+   - Holiday and day type
+   - Temperature
+   - Rain or cloud conditions
+   - Humidity and wind
+   - Recent rental demand
+   - Same-weekday demand in previous weeks
+3. The selected model is re-run for all 64 combinations of these six factors, using either the selected day's values or the typical reference values.
+4. Exact Shapley values are calculated for each factor.
+5. The contributions explain the difference between the forecast and the typical comparable-day forecast.
+
+The explanation updates when the selected model changes. Factors that a model does not use are identified rather than being presented as reasons for its prediction.
+
+## ✅ Explanation Validation
+
+The explanation method was tested using model interventions and consistency checks.
+
+For the selected LightGBM model:
+- 281 explanation claims with effects of at least 20 rentals were tested.
+- **99.3% directional agreement** was observed when factors were changed back to typical values and when they were added individually to a typical day.
+- **100%** of the tested claims fell between the two intervention measurements.
+- Correlation between explained deviation and actual deviation from a typical day was **0.90**.
+- Maximum numerical additivity error was approximately **1.14 × 10⁻¹³ rentals**.
+- No internal feature names were found in the operator-facing explanation text.
+
+These figures measure explanation consistency, not forecasting accuracy.
+
+## ⚠️ Reliability and Uncertainty
+
+The application identifies unusual forecast-time conditions such as:
+- Public holidays and days near holidays.
+- Christmas–New Year periods.
+- Heavy rain, mostly wet conditions, or strong winds.
+- Extreme temperatures.
+- Unusual rental demand on the previous day or the same weekday last week.
+
+The application assigns High, Medium, or Low reliability and provides reasons for the assessment. It also uses calibrated prediction ranges based on historical forecast errors before the test period.
+
+The nominal 80% LightGBM prediction band contained approximately **77.8% of actual test hours**.
+
+## 🛡️ Leakage Prevention
+
+The forecast is assumed to be issued at **00:00 on the forecast day**.
+
+The model uses information that would be available at that time:
+- Historical rental counts before the forecast day.
+- Calendar and public-holiday information.
+- A simulated day-ahead weather forecast.
+
+The UCI dataset contains observed weather rather than archived day-ahead forecasts. Therefore, the project simulates forecast weather using observed weather with per-day bias and hourly noise. The model is trained using the same simulated weather feed.
+
+The project avoids using:
+- Actual rental counts from the forecast day onwards.
+- Actual observed weather from the forecast day onwards.
+
+Walk-forward retraining uses only rows strictly before each forecast origin. Tuning and uncertainty calibration are also performed using data before the final test period.
+
+### Leakage Tests
+
+A mechanical leakage test replaces future rental counts and observed weather with random values, then regenerates forecasts and explanations.
+
+Across nine checks covering three dates and three models:
+- Forecasts remained identical.
+- Explanation text remained identical.
+- A positive control changed, demonstrating that the test could detect leakage.
+
+## ⚠️ Known Limitations
+
+- The dataset provides city-wide rental totals, not station-level demand. The application therefore predicts when demand is expected, not which individual station needs bikes.
+- Weather forecasts are simulated because historical archived weather forecasts are unavailable in the dataset.
+- Explanations describe the model's behaviour and should not be interpreted as proof of real-world causation.
+- Contributions from correlated factors, such as temperature and season, may be shared between those factors.
+- The reference day depends on the previous four same weekdays, so unusual recent weeks can affect what is considered typical.
+- Late December appears only once in the historical data. On 22 December 2012, demand collapsed unexpectedly without a warning signal, and the application marked the day as high confidence.
+
+## 🛠️ Technology Stack
+
+- **Programming Language:** Python
+- **Data Processing:** Pandas, NumPy
+- **Machine Learning:** LightGBM, Scikit-learn
+- **Time-Series Comparison:** Prophet
+- **Web Application:** Streamlit
+- **Visualizations:** Plotly
+- **Testing:** Pytest
+
+## 📁 Project Structure
+
+```text
+bike_demand_planner/
+│
+├── app.py
+├── run_all.py
+├── requirements.txt
+├── README.md
+├── WRITEUP.md
+├── DEMO_SCRIPT.md
+│
+├── bikeplan/
+│   ├── data.py
+│   ├── features.py
+│   ├── models.py
+│   ├── backtest.py
+│   ├── tuning.py
+│   ├── explain.py
+│   ├── reliability.py
+│   ├── service.py
+│   ├── validation.py
+│   └── leakage.py
+│
+├── artifacts/
+│   ├── model_comparison.csv
+│   ├── meta.json
+│   ├── models/
+│   └── other generated results
+│
+├── data/
+│   └── hour.csv
+│
+└── tests/
+    └── test_project.py
+```
+
+## 🚀 Run Locally
+
+### Prerequisites
+- Python 3.10 or later
+- pip
+- CPU (GPU is not required)
+
+### 1. Clone the repository
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+git clone https://github.com/Nityaa20/bike-demand-planner.git
+cd bike-demand-planner
+```
+
+### 2. Create and activate a virtual environment
+
+**Windows:**
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+**macOS / Linux:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
+
+### 4. Run the Streamlit application
+
+```bash
 streamlit run app.py
 ```
 
-All results are pre-computed in `artifacts/`, so the app starts immediately. To rebuild everything from scratch:
+The application will open in your browser.
+
+### Rebuild Results and Run Tests
+
+The pre-computed results in `artifacts/` allow the application to start without rebuilding the forecasts.
+
+To regenerate forecasts, calibration, explanation validation, and leakage-test results:
 
 ```bash
-python run_all.py                  # forecasts, calibration, explanation validation, leakage tests (~3 min)
-python run_all.py --with-tuning    # also re-run every tuning sweep first (~+5 min)
-pytest -q tests                    # automated checks
+python run_all.py
 ```
 
-Python 3.10+ . CPU only. Open-source libraries only (pandas, LightGBM, Prophet, Streamlit, Plotly).
-Prophet needs `pip install prophet` to work; if it is missing the app still runs with the other two models.
+To additionally run all tuning sweeps:
 
-## Results (last 28 days, 2012-12-04 → 2012-12-31, 672 hourly forecasts)
-
-| Approach | MAE | RMSE | Run time (28 days) | Note |
-|---|---|---|---|---|
-| Same hour last week | 62.7 | 110.0 | <0.1 s | baseline (selectable) |
-| Average of same hour, last 4 weeks | 67.6 | 117.5 | <0.1 s | stronger baseline, comparison only |
-| Prophet + weather forecast + holidays | 61.0 | 90.1 | 13 s | classical model (selectable) |
-| **LightGBM (selected)** | **38.1** | **60.7** | **1.3 s** | **−39% MAE, −45% RMSE vs baseline** |
-| LightGBM, no weather | 46.3 | 77.6 | 1 s | ablation |
-| LightGBM, weather = last observed hour | 48.4 | 77.1 | 1 s | ablation |
-| LightGBM with *perfect* weather | 35.1 | 56.5 | 1 s | ❌ leaks; upper bound only |
-
-Total forecasting time for all approaches is ~16 s (limit: 10 minutes).
-
-## What the app shows (`app.py`)
-
-* **Top control bar:** date picker (28 test days), model selector (Gradient boosting / same hour last week), quick examples (normal day, holiday, caution day, surprise day).
-* **Tab 1 Forecast dashboard:** reliability banner; predicted/actual daily totals; MAE & RMSE (day and 28-day test period, with the baseline for comparison);
-  24-hour predicted-vs-actual chart with an 80% band; top-3 peak-hour table; operator recommendation; day-level explanation; explanation for each of the 3 peak hours;
-  reliability details; an "after the fact" box (clearly separated, never used by forecasts).
-* **Tab 2 Model comparison & tuning:** every approach with validation/test error, run time and legitimacy; selection justification; all 8 tuning sweeps.
-* **Tab 3 Explanation validation:** live what-if (change temperature / sky / holiday, the selected model is re-run), claimed-vs-measured table, 28-day validation summary, leakage test result.
-* **Tab 4 How it works:** inputs available at forecast time, weather handling, explanation method, limitations.
-
-## Leakage: what counts as "known at forecast time"
-
-The forecast for day *D* is issued at **00:00 on D**. Allowed: rentals before that moment (lags ≥ 24 h, 4-week same-hour average, yesterday's total, 7-day mean),
-the public-holiday calendar, and a **weather forecast** for *D*. Not allowed: anything observed on or after 00:00 of *D*, including the real weather of *D*.
-
-* The dataset has only *observed* weather, so a **day-ahead forecast is simulated** (`bikeplan/data.py`): observed weather + per-day bias + hourly noise
-  (≈1.8 °C temperature error, humidity/wind noise, 15%/day chance the sky category is one step off). The same noisy feed is used for training, so the model learns how far to trust it.
-  With a real archive of past forecasts you would swap the feed; nothing else changes.
-* Walk-forward: each retraining uses rows strictly before its origin (weekly retraining; 4 models in the test period).
-* **Mechanical test** (`bikeplan/leakage.py`, `tests/`): all rentals and observed weather from 00:00 of the forecast day onwards are overwritten with random numbers; a fresh model is trained and the
-  day is forecast and explained again. Forecasts and explanation text are bit-identical. A positive control (a model fed real weather) changes, so the test can detect leaks.
-* Tuning and uncertainty calibration use only data before the test period (56-day validation window, 112-day calibration window).
-
-## How explanations are made (faithful to the model)
-
-1. Reference = a *typical comparable day*: median inputs of the previous four same weekdays.
-2. Inputs are grouped into six operator-level factors (holiday/day type, temperature, rain-or-cloud, humidity & wind, recent days' demand, same weekday in recent weeks).
-3. For every combination of factors, the **selected model is re-run** with those factors at today's values and the rest at typical values → exact Shapley values per factor
-   (64 runs per hour). Effects sum exactly to *forecast − typical-day forecast*; day totals are the sum of the 24 hourly effects.
-4. Factors the model does not respond to (found by really changing them) are reported as ignored, so the baseline ("repeats last week; blind to weather and holidays") and
-   LightGBM get different explanations. Text contains no feature names (tested).
-5. **Reliability**: holiday, next-to-holiday, Christmas–New Year, very wet / windy / extreme-temperature forecast, abnormal yesterday, abnormal same-day-last-week — all from forecast-time information
-   and training-period counts. Bands are calibrated from pre-test errors per level. Honest result: 78% of test hours fall inside the nominal-80% LightGBM band.
-
-Validation (`artifacts/explanation_validation.json`): for LightGBM, 281 cited effects ≥20 rentals were re-tested by switching the factor back to typical and by adding it alone to a typical day —
-99.3% agree in sign, 100% lie between the two experiments; correlation between explained and actual deviation from a typical day is 0.90 (Prophet 0.66, baseline 0.35).
-
-## Known limitations
-
-* City-wide totals only — the app says *when* bikes are needed, not *which station*.
-* Weather forecasts are simulated (see above). Late December appears once in history; 22 Dec (demand collapsed with no warning sign) is a failure the app marks "High confidence".
-* LightGBM's early untuned configuration happened to score 31 MAE on the test period when first run as a smoke test; the final configuration was chosen strictly on validation (46.4 val MAE) and we did not switch to the better-looking test score.
-* Explanations describe what the *model* does, which is not necessarily the real-world cause.
-
-## Project layout
-
+```bash
+python run_all.py --with-tuning
 ```
-app.py                  Streamlit app
-run_all.py              rebuilds artifacts (forecasts, calibration, validation, leakage test)
-bikeplan/               data.py features.py models.py backtest.py tuning.py explain.py reliability.py service.py validation.py leakage.py
-artifacts/              pre-computed results + trained models (models/)
-tests/test_project.py   pytest checks
-data/hour.csv           UCI Bike Sharing (hourly); DATASET_README.txt
-WRITEUP.md              one-page method/limitations/validation write-up
-DEMO_SCRIPT.md          shot list for the 3–5 minute video
+
+To run automated tests:
+
+```bash
+pytest -q tests
 ```
+
+The complete forecasting pipeline runs on CPU and takes approximately a few minutes to rebuild, depending on the environment and whether tuning is included.
+
+## 📚 Dataset
+
+**UCI Bike Sharing Dataset**
+
+The project uses the hourly bike-sharing dataset containing rental counts and associated calendar and weather information for 2011–2012.
+
+Dataset source: https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset
+
+---
+
+**Additional project document:** `WRITEUP.md` contains the one-page explanation-method, limitations, and validation write-up.
+
+**Demo recording:** See the video link at the top of this README.
