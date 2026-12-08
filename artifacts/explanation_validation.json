@@ -1,0 +1,87 @@
+{
+  "per_model": {
+    "lgbm": {
+      "n_days": 28,
+      "max_additivity_error": 1.1368683772161603e-13,
+      "banned_term_hits": 0,
+      "n_claims": 303,
+      "n_claims_ge20": 281,
+      "sign_agree_remove_all": 0.9928825622775801,
+      "sign_agree_remove_half": 0.8647686832740213,
+      "sign_agree_add_alone": 0.9928825622775801,
+      "median_abs_rel_gap_remove_all": 0.18008287856153476,
+      "share_within_25pct_of_either": 0.6725978647686833,
+      "share_between_two_experiments": 1.0,
+      "reality_corr_explained_vs_actual_gap": 0.900746613017237,
+      "reality_sign_agreement": 0.8214285714285714
+    },
+    "prophet": {
+      "n_days": 28,
+      "max_additivity_error": 5.684341886080802e-14,
+      "banned_term_hits": 0,
+      "n_claims": 183,
+      "n_claims_ge20": 155,
+      "sign_agree_remove_all": 1.0,
+      "sign_agree_remove_half": 0.9806451612903225,
+      "sign_agree_add_alone": 1.0,
+      "median_abs_rel_gap_remove_all": 9.135659130051682e-08,
+      "share_within_25pct_of_either": 0.9870967741935484,
+      "share_between_two_experiments": 1.0,
+      "reality_corr_explained_vs_actual_gap": 0.6564952364794358,
+      "reality_sign_agreement": 0.7142857142857143
+    },
+    "baseline": {
+      "n_days": 28,
+      "max_additivity_error": 1.7053025658242404e-13,
+      "banned_term_hits": 0,
+      "n_claims": 86,
+      "n_claims_ge20": 86,
+      "sign_agree_remove_all": 1.0,
+      "sign_agree_remove_half": 1.0,
+      "sign_agree_add_alone": 1.0,
+      "median_abs_rel_gap_remove_all": 3.0943121577136487e-16,
+      "share_within_25pct_of_either": 1.0,
+      "share_between_two_experiments": 1.0,
+      "reality_corr_explained_vs_actual_gap": 0.35374466504541324,
+      "reality_sign_agreement": 0.6428571428571429
+    }
+  },
+  "ignored_factor_check": {
+    "lgbm": {
+      "stated_ignored": [],
+      "max_forecast_change_when_perturbed": {}
+    },
+    "prophet": {
+      "stated_ignored": [
+        "level",
+        "pattern"
+      ],
+      "max_forecast_change_when_perturbed": {
+        "level": 0.0,
+        "pattern": 0.0
+      }
+    },
+    "baseline": {
+      "stated_ignored": [
+        "daytype",
+        "temp",
+        "sky",
+        "air",
+        "level"
+      ],
+      "max_forecast_change_when_perturbed": {
+        "daytype": 0.0,
+        "temp": 0.0,
+        "sky": 0.0,
+        "air": 0.0,
+        "level": 0.0
+      }
+    }
+  },
+  "leakage": {
+    "passed": true,
+    "positive_control_detects_leak": true,
+    "positive_control_max_diff": 109.71734376487854,
+    "n_checks": 9
+  }
+}

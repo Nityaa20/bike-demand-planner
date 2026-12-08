@@ -1,0 +1,5 @@
+MAE,RMSE,seconds,sweep,setting,value,legit,chosen
+58.82755100365424,98.62924149196792,3.502519369125366,weather,weather_mode,none,True,False
+54.50697163271068,87.22022717914932,3.332024335861206,weather,weather_mode,persistence,True,False
+47.57419366501516,76.56418392659769,3.8528215885162354,weather,weather_mode,forecast,True,True
+41.53641902388412,66.23747845094944,3.382295608520508,weather,weather_mode,oracle,False,False

@@ -1,0 +1,6 @@
+MAE,RMSE,seconds,sweep,setting,value,legit,chosen
+61.659379365706044,102.15722081802525,18.84635066986084,prophet,prophet,changepoint_prior_scale=0.01,True,False
+58.655638337980086,98.45800751291999,23.13974118232727,prophet,prophet,changepoint_prior_scale=0.05,True,True
+58.34535180077306,97.34644183610365,45.14689540863037,prophet,prophet,changepoint_prior_scale=0.3,True,False
+77.29663865226951,113.7517088238397,18.130794525146484,prophet,prophet,"fourier_work=4, fourier_off=4",True,False
+64.18315459899839,96.80634612190704,9.771210432052612,prophet,prophet,seasonality_mode=additive,True,False

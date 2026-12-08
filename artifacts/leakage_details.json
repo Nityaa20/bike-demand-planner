@@ -1,0 +1,65 @@
+[
+  {
+    "day": "2012-12-07",
+    "model": "baseline",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-07",
+    "model": "lgbm",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-07",
+    "model": "prophet",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-18",
+    "model": "baseline",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-18",
+    "model": "lgbm",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-18",
+    "model": "prophet",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-25",
+    "model": "baseline",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-25",
+    "model": "lgbm",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  },
+  {
+    "day": "2012-12-25",
+    "model": "prophet",
+    "forecast_identical": true,
+    "max_abs_forecast_diff": 0.0,
+    "explanation_identical": true
+  }
+]

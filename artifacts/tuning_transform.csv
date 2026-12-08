@@ -1,0 +1,3 @@
+MAE,RMSE,seconds,sweep,setting,value,legit,chosen
+46.36497550426729,76.22170845513556,3.358321189880371,transform,transform,raw,True,True
+47.4950946577953,76.31208556794023,2.834536552429199,transform,transform,log1p,True,False
