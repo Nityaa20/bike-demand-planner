@@ -1,6 +1,8 @@
 """Bike-Share Demand Planner — Streamlit app.   Run:  streamlit run app.py"""
 from __future__ import annotations
 
+import calendar as _cal
+import datetime as _dt
 import html as _html
 import inspect
 import json
@@ -144,6 +146,22 @@ button[role="tab"][aria-selected="true"] p { color:__TEAL__ !important; }
 .verdict .vt { font-size:1.25rem; font-weight:800; line-height:1.35; }
 .verdict .vs { color:#c7d2fe; font-size:.98rem; }
 
+/* ---------- calendar date picker (built from buttons, so every colour is ours) ---------- */
+.cal-title { font-weight:800; font-size:1.05rem; text-align:center; margin:4px 0 10px; color:__INK__; }
+.cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; margin-bottom:6px; }
+.cal-head span { font-size:.78rem; font-weight:700; color:__MUTED__; }
+.stButton button { background:#ffffff !important; border:1px solid #cbd5e1 !important; border-radius:10px !important; min-height:38px !important; padding:0 !important; width:100%; }
+.stButton button p, .stButton button div, .stButton button span { color:__INK__ !important; font-weight:700 !important; font-size:.95rem !important; margin:0 !important; }
+.stButton button:hover:not(:disabled) { border-color:__TEAL__ !important; background:#eef2ff !important; }
+.stButton button:disabled { opacity:.35 !important; background:#f1f5f9 !important; }
+.stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] { background:__TEAL__ !important; border-color:__TEAL__ !important; }
+.stButton button[kind="primary"] p, .stButton button[kind="primary"] div, .stButton button[kind="primary"] span,
+.stButton button[data-testid="stBaseButton-primary"] p, .stButton button[data-testid="stBaseButton-primary"] div { color:#ffffff !important; }
+div[data-testid="stExpanderDetails"] > div[data-testid="stVerticalBlock"]:has(.stButton) { gap:.4rem !important; }
+/* keep the 7 day-columns side by side even on narrow screens */
+div[data-testid="stHorizontalBlock"]:has(.stButton) { flex-wrap:nowrap !important; gap:4px !important; }
+div[data-testid="stHorizontalBlock"]:has(.stButton) > div { min-width:0 !important; flex:1 1 0 !important; width:auto !important; }
+
 /* ---------- tables (wrapping headers, nothing truncated, clear outlines) ---------- */
 .tbl-wrap { border:1.5px solid #94a3b8; border-radius:14px; overflow-x:auto; margin:10px 0 8px; background:#ffffff; }
 table.tbl { border-collapse:separate; border-spacing:0; width:100%; font-size:.95rem; background:#ffffff; }
@@ -268,10 +286,32 @@ def alert(kind: str, body_html: str):
     st.markdown(f"<div class='alert' style='background:{bg};border-left:5px solid {bd};color:{fg}'>{body_html}</div>", unsafe_allow_html=True)
 
 
-def pick_day(label: str, key: str, default):
-    """Inline date slider. Replaces the pop-up calendar, whose colours follow the host theme and could be unreadable."""
+_BTN_KW = {"width": "stretch"} if "width" in inspect.signature(st.button).parameters else {"use_container_width": True}
+
+
+def _set_day(key: str, d):
+    st.session_state[key] = d
+
+
+def calendar_pick(label: str, key: str, default):
+    """Calendar-style date selection (month grid of buttons). Days outside the test period are greyed out."""
     st.session_state.setdefault(key, default)
-    return st.slider(label, min_value=S.test_start.date(), max_value=S.last_day.date(), key=key, format="ddd D MMM YYYY")
+    cur = st.session_state[key]
+    t0, t1 = S.test_start.date(), S.last_day.date()
+    with st.expander(f"📅 {label + ': ' if label else ''}{cur:%a %d %b %Y}"):
+        m = _dt.date(t0.year, t0.month, 1)
+        while m <= t1:
+            st.markdown(f"<div class='cal-title'>{m:%B %Y}</div><div class='cal-head'>"
+                        + "".join(f"<span>{w}</span>" for w in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) + "</div>", unsafe_allow_html=True)
+            for week in _cal.Calendar(firstweekday=6).monthdatescalendar(m.year, m.month):
+                for col, d_ in zip(st.columns(7, gap="small"), week):
+                    if d_.month != m.month:
+                        col.markdown("<div style='height:38px'></div>", unsafe_allow_html=True)
+                        continue
+                    col.button(str(d_.day), key=f"{key}_{d_.isoformat()}", disabled=not (t0 <= d_ <= t1),
+                               type="primary" if d_ == cur else "secondary", on_click=_set_day, args=(key, d_), **_BTN_KW)
+            m = _dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    return st.session_state[key]
 
 
 def page_title(title: str, sub: str | None = None):
@@ -282,17 +322,28 @@ def page_title(title: str, sub: str | None = None):
 _NUM = re.compile(r"^[+\-−]?\d[\d,]*(\.\d+)?(e[+\-]?\d+)?\s*%?$", re.I)
 
 
-def html_table(df: pd.DataFrame, highlight_row: int | None = None):
-    """Plain HTML table: headers and cells wrap, so no label is ever truncated with '…'."""
+def html_table(df: pd.DataFrame, highlight_row: int | None = None, outer: bool = True):
+    """Plain HTML table: headers and cells wrap, so no label is ever truncated with '…'.
+    All borders are inline styles so no host theme can override them. outer=False when the table sits inside a bordered box."""
     cells = [[str(v) for v in row] for row in df.itertuples(index=False, name=None)]
     num_col = [j > 0 and bool(cells) and all(_NUM.match(r[j].strip()) for r in cells) for j in range(len(df.columns))]
-    head = "".join(f"<th class='{'num' if num_col[j] else ''}'>{esc(c)}</th>" for j, c in enumerate(df.columns))
+    n_c, n_r = len(df.columns), len(cells)
+    EDGE, GRIDC = "#94a3b8", "#cbd5e1"
+    head = "".join(
+        f"<th class='{'num' if num_col[j] else ''}' style='background:#eef2f7;color:#0f172a;font-weight:700;padding:12px 16px;vertical-align:bottom;line-height:1.35;"
+        f"text-align:{'right' if num_col[j] else 'left'};border-bottom:1.5px solid {EDGE};{'' if j == n_c - 1 else f'border-right:1px solid {GRIDC};'}'>{esc(c)}</th>"
+        for j, c in enumerate(df.columns))
     body = ""
     for i, r in enumerate(cells):
-        tds = "".join(f"<td class='{'num' if num_col[j] else ''}'>{esc(v)}</td>" for j, v in enumerate(r))
-        body += f"<tr class='{'hl' if i == highlight_row else ''}'>{tds}</tr>"
-    st.markdown(f"<div class='tbl-wrap'><table class='tbl'><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>",
-                unsafe_allow_html=True)
+        tds = "".join(
+            f"<td class='{'num' if num_col[j] else ''}' style='padding:12px 16px;vertical-align:top;line-height:1.45;color:#0f172a;"
+            f"text-align:{'right' if num_col[j] else 'left'};{'font-weight:600;' if j == 0 else ''}{'background:#eef2ff;' if i == highlight_row else ''}"
+            f"{'' if i == n_r - 1 else f'border-bottom:1px solid {GRIDC};'}{'' if j == n_c - 1 else f'border-right:1px solid {GRIDC};'}'>{esc(v)}</td>"
+            for j, v in enumerate(r))
+        body += f"<tr>{tds}</tr>"
+    wrap = (f"border:1.5px solid {EDGE};border-radius:14px;" if outer else "") + "overflow-x:auto;background:#ffffff;margin:6px 0 6px;"
+    st.markdown(f"<div class='tbl-wrap' style='{wrap}'><table class='tbl' style='border-collapse:separate;border-spacing:0;width:100%;font-size:.95rem;background:#ffffff'>"
+                f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>", unsafe_allow_html=True)
 
 
 _PLOT_KW = {"width": "stretch"} if "width" in inspect.signature(st.plotly_chart).parameters else {"use_container_width": True}
@@ -360,11 +411,11 @@ st.markdown("<div class='brand'><div class='logo'>🚲</div><div class='txt'><di
             f"<div class='chip'>{len(FC) // 24}-day test period · {len(FC):,} hourly forecasts</div></div>", unsafe_allow_html=True)
 
 with st.container(border=True):
-    c_a, c_b, c_c = st.columns([1, 1.5, 1.7], gap="large")
+    c_a, c_b, c_c = st.columns([1.2, 1.4, 1.7], gap="large")
     with c_a:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Day to forecast</div>",
                     unsafe_allow_html=True)
-        st.slider("Day", min_value=S.test_start.date(), max_value=S.last_day.date(), key="day", format="ddd D MMM YYYY", label_visibility="collapsed")
+        calendar_pick("", "day", pd.Timestamp("2012-12-12").date())
     with c_b:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Quick examples</div>",
                     unsafe_allow_html=True)
@@ -656,7 +707,9 @@ with tab_cmp:
 
     with c_show:
         st.caption("Choose any day of the test period and see how each model did on it.")
-        sd_day = pd.Timestamp(pick_day("Day to compare", "sd_day", day.date()))
+        cal_col, _sp = st.columns([1, 2.2])
+        with cal_col:
+            sd_day = pd.Timestamp(calendar_pick("Day to compare", "sd_day", day.date()))
         sd_act = S.actuals(sd_day)
         sdf = go.Figure()
         sdf.add_trace(go.Bar(x=hours, y=sd_act, name="Actual", marker_color="rgba(20,184,166,0.45)"))
@@ -716,7 +769,9 @@ with tab_days:
     page_title("Compare two days side by side",
                "Pick a second day to see how the plan, the peaks and the reasons differ. Uses the model selected at the top.")
     default_b = pd.Timestamp("2012-12-25") if day != pd.Timestamp("2012-12-25") else pd.Timestamp("2012-12-12")
-    dayB = pd.Timestamp(pick_day("Second day", "dayB", default_b.date()))
+    cal_col, _sp = st.columns([1, 2.2])
+    with cal_col:
+        dayB = pd.Timestamp(calendar_pick("Second day", "dayB", default_b.date()))
     oB = get_explanation(key, str(dayB.date()))
     yB, actB = np.array(oB["forecast_hourly"]), S.actuals(dayB)
     cmpf = go.Figure()
@@ -822,32 +877,34 @@ with tab_val:
         rows.append({"Reason cited": r["label"], "Claimed effect (rentals)": f"{round(r['effect']):+,}",
                      "Measured: switch it back to typical": f"{round(float(model.predict(X0).sum() - model.predict(Xr).sum())):+,}",
                      "Measured: add it alone to a typical day": f"{round(float(model.predict(Xa).sum() - model.predict(R).sum())):+,}"})
-    if rows:
-        html_table(pd.DataFrame(rows))
-        st.caption("The claimed number should have the same sign as both measurements and lie between them (reasons interact, so they differ a little).")
-    else:
-        st.write("This model cites no day-level reasons for this day.")
+    with st.container(border=True):
+        if rows:
+            html_table(pd.DataFrame(rows), outer=False)
+            st.caption("The claimed number should have the same sign as both measurements and lie between them (reasons interact, so they differ a little).")
+        else:
+            st.write("This model cites no day-level reasons for this day.")
     sec("C. Offline validation over all 28 days")
-    if VAL:
-        pm = VAL["per_model"]
-        tab = pd.DataFrame({LABEL[k]: {
-            "Claims tested (≥20 rentals)": pm[k].get("n_claims_ge20"),
-            "Claimed sign = measured sign (switch back to typical)": f"{pm[k].get('sign_agree_remove_all', 0) * 100:.0f}%",
-            "Claimed sign = measured sign (add alone)": f"{pm[k].get('sign_agree_add_alone', 0) * 100:.0f}%",
-            "Claim lies between the two experiments": f"{pm[k].get('share_between_two_experiments', 0) * 100:.0f}%",
-            "Median gap to 'switch back' measurement": f"{pm[k].get('median_abs_rel_gap_remove_all', 0) * 100:.0f}%",
-            "Largest additivity error (rentals)": f"{pm[k]['max_additivity_error']:.1e}",
-            "Internal feature names in text": pm[k]["banned_term_hits"],
-            "Correlation: explained gap vs actual gap": f"{pm[k]['reality_corr_explained_vs_actual_gap']:.2f}",
-        } for k in KEYS if k in pm})
-        tab = tab.astype(str).rename_axis("Check").reset_index()
-        html_table(tab)
-        ig = VAL["ignored_factor_check"]
-        lines = []
-        for k in KEYS:
-            if k in ig:
-                ch = ", ".join(f"{GROUP_LABEL[x]} → {v:.1f}" for x, v in ig[k]["max_forecast_change_when_perturbed"].items()) or "nothing ignored"
-                lines.append(f"- **{LABEL[k]}:** {ch}")
-        st.markdown("**Factors a model is said to ignore really do nothing** (inputs randomised, largest forecast change):\n\n" + "\n".join(lines))
-    else:
-        alert("warn", "<div class='al-p'>Run <b>python run_all.py</b> to generate the validation report.</div>")
+    with st.container(border=True):
+        if VAL:
+            pm = VAL["per_model"]
+            tab = pd.DataFrame({LABEL[k]: {
+                "Claims tested (≥20 rentals)": pm[k].get("n_claims_ge20"),
+                "Claimed sign = measured sign (switch back to typical)": f"{pm[k].get('sign_agree_remove_all', 0) * 100:.0f}%",
+                "Claimed sign = measured sign (add alone)": f"{pm[k].get('sign_agree_add_alone', 0) * 100:.0f}%",
+                "Claim lies between the two experiments": f"{pm[k].get('share_between_two_experiments', 0) * 100:.0f}%",
+                "Median gap to 'switch back' measurement": f"{pm[k].get('median_abs_rel_gap_remove_all', 0) * 100:.0f}%",
+                "Largest additivity error (rentals)": f"{pm[k]['max_additivity_error']:.1e}",
+                "Internal feature names in text": pm[k]["banned_term_hits"],
+                "Correlation: explained gap vs actual gap": f"{pm[k]['reality_corr_explained_vs_actual_gap']:.2f}",
+            } for k in KEYS if k in pm})
+            tab = tab.astype(str).rename_axis("Check").reset_index()
+            html_table(tab, outer=False)
+            ig = VAL["ignored_factor_check"]
+            lines = []
+            for k in KEYS:
+                if k in ig:
+                    ch = ", ".join(f"{GROUP_LABEL[x]} → {v:.1f}" for x, v in ig[k]["max_forecast_change_when_perturbed"].items()) or "nothing ignored"
+                    lines.append(f"- **{LABEL[k]}:** {ch}")
+            st.markdown("**Factors a model is said to ignore really do nothing** (inputs randomised, largest forecast change):\n\n" + "\n".join(lines))
+        else:
+            alert("warn", "<div class='al-p'>Run <b>python run_all.py</b> to generate the validation report.</div>")
