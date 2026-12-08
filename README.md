@@ -269,7 +269,7 @@ python run_all.py --with-tuning
 To run automated tests:
 
 ```bash
-pytest -q tests
+pytest -q tests  (or)  python -m pytest -q tests
 ```
 
 The complete forecasting pipeline runs on CPU and takes approximately a few minutes to rebuild, depending on the environment and whether tuning is included.
