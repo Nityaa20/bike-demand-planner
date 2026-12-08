@@ -20,7 +20,7 @@ st.set_page_config(page_title="Bike-Share Demand Planner", page_icon="🚲", lay
                    initial_sidebar_state="collapsed")
 
 # ------------------------------------------------------------------ design tokens
-TEAL, INK, MUTED, LINE, GRID = "#4338ca", "#0f172a", "#64748b", "#e2e8f0", "#eef2f6"
+TEAL, INK, MUTED, LINE, GRID = "#4338ca", "#0f172a", "#64748b", "#cbd5e1", "#eef2f6"
 AMBER = "#f59e0b"
 FONT = "Plus Jakarta Sans, Segoe UI, system-ui, sans-serif"
 
@@ -144,11 +144,13 @@ button[role="tab"][aria-selected="true"] p { color:__TEAL__ !important; }
 .verdict .vt { font-size:1.25rem; font-weight:800; line-height:1.35; }
 .verdict .vs { color:#c7d2fe; font-size:.98rem; }
 
-/* ---------- tables (wrapping headers, nothing truncated) ---------- */
-.tbl-wrap { border:1px solid __LINE__; border-radius:14px; overflow-x:auto; margin:8px 0 6px; }
-table.tbl { border-collapse:collapse; width:100%; font-size:.95rem; }
-table.tbl th { background:#f8fafc; color:#334155; font-weight:700; text-align:left; padding:12px 16px; border-bottom:1px solid __LINE__; vertical-align:bottom; line-height:1.35; }
-table.tbl td { padding:12px 16px; border-bottom:1px solid #f1f5f9; vertical-align:top; line-height:1.45; }
+/* ---------- tables (wrapping headers, nothing truncated, clear outlines) ---------- */
+.tbl-wrap { border:1.5px solid #94a3b8; border-radius:14px; overflow-x:auto; margin:10px 0 8px; background:#ffffff; }
+table.tbl { border-collapse:separate; border-spacing:0; width:100%; font-size:.95rem; background:#ffffff; }
+table.tbl th { background:#eef2f7; color:#0f172a; font-weight:700; text-align:left; padding:12px 16px; vertical-align:bottom; line-height:1.35;
+               border-bottom:1.5px solid #94a3b8; border-right:1px solid #cbd5e1; }
+table.tbl td { padding:12px 16px; vertical-align:top; line-height:1.45; color:#0f172a; border-bottom:1px solid #cbd5e1; border-right:1px solid #cbd5e1; }
+table.tbl th:last-child, table.tbl td:last-child { border-right:none; }
 table.tbl tr:last-child td { border-bottom:none; }
 table.tbl td.num, table.tbl th.num { text-align:right; font-variant-numeric:tabular-nums; }
 table.tbl td:first-child { font-weight:600; }
@@ -266,6 +268,12 @@ def alert(kind: str, body_html: str):
     st.markdown(f"<div class='alert' style='background:{bg};border-left:5px solid {bd};color:{fg}'>{body_html}</div>", unsafe_allow_html=True)
 
 
+def pick_day(label: str, key: str, default):
+    """Inline date slider. Replaces the pop-up calendar, whose colours follow the host theme and could be unreadable."""
+    st.session_state.setdefault(key, default)
+    return st.slider(label, min_value=S.test_start.date(), max_value=S.last_day.date(), key=key, format="ddd D MMM YYYY")
+
+
 def page_title(title: str, sub: str | None = None):
     s = f"<div class='pg-s'>{sub}</div>" if sub else ""
     st.markdown(f"<div class='pg'><div class='pg-t'>{title}</div>{s}</div>", unsafe_allow_html=True)
@@ -356,7 +364,7 @@ with st.container(border=True):
     with c_a:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Day to forecast</div>",
                     unsafe_allow_html=True)
-        st.date_input("Day", key="day", min_value=S.test_start.date(), max_value=S.last_day.date(), label_visibility="collapsed")
+        st.slider("Day", min_value=S.test_start.date(), max_value=S.last_day.date(), key="day", format="ddd D MMM YYYY", label_visibility="collapsed")
     with c_b:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Quick examples</div>",
                     unsafe_allow_html=True)
@@ -648,7 +656,7 @@ with tab_cmp:
 
     with c_show:
         st.caption("Choose any day of the test period and see how each model did on it.")
-        sd_day = pd.Timestamp(st.date_input("Day to compare", value=day.date(), min_value=S.test_start.date(), max_value=S.last_day.date(), key="sd_day"))
+        sd_day = pd.Timestamp(pick_day("Day to compare", "sd_day", day.date()))
         sd_act = S.actuals(sd_day)
         sdf = go.Figure()
         sdf.add_trace(go.Bar(x=hours, y=sd_act, name="Actual", marker_color="rgba(20,184,166,0.45)"))
@@ -708,7 +716,7 @@ with tab_days:
     page_title("Compare two days side by side",
                "Pick a second day to see how the plan, the peaks and the reasons differ. Uses the model selected at the top.")
     default_b = pd.Timestamp("2012-12-25") if day != pd.Timestamp("2012-12-25") else pd.Timestamp("2012-12-12")
-    dayB = pd.Timestamp(st.date_input("Second day", value=default_b.date(), min_value=S.test_start.date(), max_value=S.last_day.date(), key="dayB"))
+    dayB = pd.Timestamp(pick_day("Second day", "dayB", default_b.date()))
     oB = get_explanation(key, str(dayB.date()))
     yB, actB = np.array(oB["forecast_hourly"]), S.actuals(dayB)
     cmpf = go.Figure()
