@@ -8,7 +8,7 @@ The project uses rolling 24-hour-ahead forecasts on the final 28 days of the UCI
 
 - **Live Application:** https://bike-demand-planner.streamlit.app/
 - **GitHub Repository:** https://github.com/Nityaa20/bike-demand-planner
-- **Demo Video (3–5 minutes):** https://drive.google.com/file/d/1OtWZG6K-HPqIMif-QEcnepkgqF2wUi6H/view?usp=sharing
+- **Demo Video (3–5 minutes):** https://drive.google.com/file/d/1NOLE05SLdpT0X_X8UR0Ffz8cX9_GF4Aw/view?usp=sharing
 
 ## ✨ Key Features
 
