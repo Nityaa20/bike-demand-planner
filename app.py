@@ -146,17 +146,20 @@ button[role="tab"][aria-selected="true"] p { color:__TEAL__ !important; }
 .verdict .vt { font-size:1.25rem; font-weight:800; line-height:1.35; }
 .verdict .vs { color:#c7d2fe; font-size:.98rem; }
 
-/* ---------- calendar + example buttons (own buttons, laid out by CSS grid, so every colour and size is ours) ---------- */
+/* ---------- calendar (own buttons, laid out by CSS grid, so every colour and size is ours) ---------- */
 .cal-block { text-align:center; margin:2px 0 4px; }
-.cal-title { font-weight:800; font-size:1rem; margin:2px 0 8px; color:__INK__; }
-.cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
-.cal-head span { font-size:.74rem; font-weight:700; color:__MUTED__; }
-.cal-blank { height:32px; }
-[class*="st-key-calgrid"] { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px !important; width:100%; max-width:320px; }
+.cal-title { font-weight:800; font-size:.9rem; margin:2px 0 6px; color:__INK__; }
+.cal-head { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.cal-head span { font-size:.68rem; font-weight:700; color:__MUTED__; }
+.cal-blank { height:26px; }
+[class*="st-key-calgrid"] { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px !important; width:100%; max-width:240px; }
 [class*="st-key-calgrid"] > * { min-width:0 !important; width:auto !important; margin:0 !important; }
 [class*="st-key-calgrid"] > *:has(.cal-block) { grid-column:1 / -1; }
-[class*="st-key-exgrid"] { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px !important; width:100%; }
-[class*="st-key-exgrid"] > * { min-width:0 !important; width:auto !important; margin:0 !important; }
+[class*="st-key-calgrid"] .stButton button { min-height:26px !important; padding:0 !important; }
+[class*="st-key-calgrid"] .stButton button p { font-size:.78rem !important; }
+/* compact expander header for the date picker */
+[class*="st-key-calbox"] div[data-testid="stExpander"] summary { padding:6px 12px !important; }
+[class*="st-key-calbox"] div[data-testid="stExpander"] summary p { font-size:.88rem !important; }
 .stButton button { background:#ffffff !important; border:1px solid #cbd5e1 !important; border-radius:9px !important; min-height:32px !important; padding:2px 6px !important; width:100%; line-height:1.2 !important; }
 .stButton button p, .stButton button div, .stButton button span { color:__INK__ !important; font-weight:700 !important; font-size:.88rem !important; margin:0 !important; white-space:normal !important; }
 .stButton button:hover:not(:disabled) { border-color:__TEAL__ !important; background:#eef2ff !important; }
@@ -164,6 +167,9 @@ button[role="tab"][aria-selected="true"] p { color:__TEAL__ !important; }
 .stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] { background:__TEAL__ !important; border-color:__TEAL__ !important; }
 .stButton button[kind="primary"] p, .stButton button[kind="primary"] div, .stButton button[kind="primary"] span,
 .stButton button[data-testid="stBaseButton-primary"] p, .stButton button[data-testid="stBaseButton-primary"] div { color:#ffffff !important; }
+/* keep the compact size for calendar buttons (must come after the general .stButton rules) */
+[class*="st-key-calgrid"] .stButton button { min-height:26px !important; padding:0 !important; }
+[class*="st-key-calgrid"] .stButton button p { font-size:.78rem !important; }
 
 /* ---------- tables (wrapping headers, nothing truncated, clear outlines) ---------- */
 .tbl-wrap { overflow-x:auto; margin:10px 0 8px; background:#ffffff; }
@@ -207,6 +213,14 @@ div[role="radiogroup"] label, div[role="radiogroup"] label p, div[role="radiogro
   background-color:#ffffff !important; color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; }
 [data-baseweb="select"] > div, [data-baseweb="input"] { border:1px solid #cbd5e1 !important; border-radius:10px !important; }
 [data-baseweb="select"] svg, [data-baseweb="input"] svg { fill:#475569 !important; color:#475569 !important; }
+
+/* open dropdown lists (rendered in a popover outside the select box) */
+[data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="popover"] *,
+[data-baseweb="menu"], [data-baseweb="menu"] *, ul[role="listbox"], ul[role="listbox"] *, li[role="option"] {
+  background-color:#ffffff !important; color:__INK__ !important; -webkit-text-fill-color:__INK__ !important; }
+[data-baseweb="popover"] { border:1px solid #cbd5e1 !important; border-radius:10px !important; box-shadow:0 8px 24px rgba(15,23,42,.12) !important; }
+li[role="option"]:hover, li[role="option"][aria-selected="true"], li[role="option"][aria-selected="true"] * {
+  background-color:#eef2ff !important; }
 
 /* sliders, expanders, alerts */
 [data-testid="stSliderThumbValue"], [data-testid="stTickBarMin"], [data-testid="stTickBarMax"] { color:__INK__ !important; }
@@ -290,9 +304,13 @@ def alert(kind: str, body_html: str):
 
 _BTN_KW = {"width": "stretch"} if "width" in inspect.signature(st.button).parameters else {"use_container_width": True}
 
+EX_PLACEHOLDER = "Choose an example…"
+
 
 def _set_day(key: str, d):
     st.session_state[key] = d
+    if key == "day":                                   # calendar click -> reset the examples dropdown
+        st.session_state["ex_pick"] = EX_PLACEHOLDER
 
 
 def _grid(key: str):
@@ -308,19 +326,20 @@ def calendar_pick(label: str, key: str, default):
     st.session_state.setdefault(key, default)
     cur = st.session_state[key]
     t0, t1 = S.test_start.date(), S.last_day.date()
-    with st.expander(f"📅 {label + ': ' if label else ''}{cur:%a %d %b %Y}"):
-        with _grid(f"calgrid_{key}"):
-            m = _dt.date(t0.year, t0.month, 1)
-            while m <= t1:
-                st.markdown(f"<div class='cal-block'><div class='cal-title'>{m:%B %Y}</div><div class='cal-head'>"
-                            + "".join(f"<span>{w}</span>" for w in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) + "</div></div>", unsafe_allow_html=True)
-                for _ in range((m.weekday() + 1) % 7):                      # blanks before the 1st (weeks start on Sunday)
-                    st.markdown("<div class='cal-blank'></div>", unsafe_allow_html=True)
-                for n in range(1, _cal.monthrange(m.year, m.month)[1] + 1):
-                    d_ = _dt.date(m.year, m.month, n)
-                    st.button(str(n), key=f"{key}_{d_.isoformat()}", disabled=not (t0 <= d_ <= t1),
-                              type="primary" if d_ == cur else "secondary", on_click=_set_day, args=(key, d_), **_BTN_KW)
-                m = _dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    with _grid(f"calbox_{key}"):
+        with st.expander(f"📅 {label + ': ' if label else ''}{cur:%a %d %b %Y}"):
+            with _grid(f"calgrid_{key}"):
+                m = _dt.date(t0.year, t0.month, 1)
+                while m <= t1:
+                    st.markdown(f"<div class='cal-block'><div class='cal-title'>{m:%B %Y}</div><div class='cal-head'>"
+                                + "".join(f"<span>{w}</span>" for w in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) + "</div></div>", unsafe_allow_html=True)
+                    for _ in range((m.weekday() + 1) % 7):                      # blanks before the 1st (weeks start on Sunday)
+                        st.markdown("<div class='cal-blank'></div>", unsafe_allow_html=True)
+                    for n in range(1, _cal.monthrange(m.year, m.month)[1] + 1):
+                        d_ = _dt.date(m.year, m.month, n)
+                        st.button(str(n), key=f"{key}_{d_.isoformat()}", disabled=not (t0 <= d_ <= t1),
+                                  type="primary" if d_ == cur else "secondary", on_click=_set_day, args=(key, d_), **_BTN_KW)
+                    m = _dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
     return st.session_state[key]
 
 
@@ -398,6 +417,15 @@ EXAMPLES = [
     ("Rain / wind day", "2012-12-10", "Mon 10 Dec"),
     ("A surprise day", "2012-12-22", "Sat 22 Dec: something the model could not see"),
 ]
+EX_MAP = {f"{lbl} ({tip})": iso for lbl, iso, tip in EXAMPLES}
+
+
+def _pick_example():
+    v = st.session_state.get("ex_pick")
+    if v in EX_MAP:
+        st.session_state["day"] = pd.Timestamp(EX_MAP[v]).date()
+
+
 if "day" not in st.session_state:
     st.session_state["day"] = pd.Timestamp("2012-12-12").date()
 
@@ -408,7 +436,7 @@ st.markdown("<div class='brand'><div class='logo'>🚲</div><div class='txt'><di
             f"<div class='chip'>{len(FC) // 24}-day test period · {len(FC):,} hourly forecasts</div></div>", unsafe_allow_html=True)
 
 with st.container(border=True):
-    c_a, c_b, c_c = st.columns([1.1, 1.6, 1.5], gap="large")
+    c_a, c_b, c_c = st.columns([1, 1.3, 1.5], gap="large")
     with c_a:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Day to forecast</div>",
                     unsafe_allow_html=True)
@@ -416,10 +444,8 @@ with st.container(border=True):
     with c_b:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Quick examples</div>",
                     unsafe_allow_html=True)
-        with _grid("exgrid"):
-            for lbl, iso, tip in EXAMPLES:
-                st.button(lbl, key=f"ex_{iso}", help=tip, type="primary" if st.session_state["day"] == pd.Timestamp(iso).date() else "secondary",
-                          on_click=_set_day, args=("day", pd.Timestamp(iso).date()), **_BTN_KW)
+        st.selectbox("Quick examples", [EX_PLACEHOLDER] + list(EX_MAP), key="ex_pick",
+                     label_visibility="collapsed", on_change=_pick_example)
     with c_c:
         st.markdown("<div class='card-k' style='font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748b'>Forecasting model</div>",
                     unsafe_allow_html=True)
